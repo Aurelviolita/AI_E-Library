@@ -39,7 +39,6 @@ def run_full_pipeline(
     comps = load_and_enrich_competencies(data_path)
     books = load_and_prepare_books(data_path)
     book_id_to_idx = {bid: idx for idx, bid in enumerate(books["book_id"])}
-    comp_id_to_idx = {cid: idx for idx, cid in enumerate(comps["competency_id"])}
     print(f"-> Berhasil memuat {len(comps)} kompetensi dan {len(books)} buku.")
 
     # 2. Inisialisasi Model & Vektor

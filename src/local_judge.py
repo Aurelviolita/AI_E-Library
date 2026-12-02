@@ -3,7 +3,6 @@ Tanpa Google Books API, tanpa token, dan tanpa mengirim data ke cloud.
 """
 import json
 from urllib.request import Request, urlopen
-from urllib.error import URLError
 
 def judge_book(competency_name, description, title, abstract, category,
                model='qwen3:8b', host='http://127.0.0.1:11434', timeout=180):

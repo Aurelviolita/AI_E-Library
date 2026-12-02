@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from rank_bm25 import BM25Okapi
-from src.preprocessing import tokenize, clean_text_for_lexical
+from src.preprocessing import tokenize
 
 
 class BM25Model:

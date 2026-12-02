@@ -38,6 +38,16 @@ if str(ROOT) not in sys.path:
 
 from src.recommender import BookRecommender
 from src.simulation import SIMULATION_PROFILES, run_simulation_recommendation
+from src.job_roles import (
+    DuplicateUsernameError,
+    JobRoleNotFoundError,
+    delete_registered_user,
+    get_registered_auth_user,
+    list_registered_users,
+    load_job_roles,
+    match_job_roles_by_skills,
+    register_user_account,
+)
 
 # Inisialisasi Model Produksi
 MODEL_DIR = ROOT / "models" / "best_model"
@@ -130,6 +140,8 @@ class BookItem(BaseModel):
     author: str
     tahun: str
     kategori: str
+    abstrak: str = ""
+    kompetensi: str = ""
     score: float
     skor_model: float
     model: str
@@ -502,11 +514,203 @@ def get_book_access(book_id: str):
 # =============================================================================
 from src.personalized_learning import calculate_gaps, merge_learning_recommendations
 from src.hybrid_retrieval import HybridCatalogRetriever
+from src.rl_bandit import (
+    DuplicateFeedbackError,
+    RLAlgorithm,
+    RLLabManager,
+    RecommendationNotFoundError,
+)
+from src.standalone_comparison import StandaloneModelComparator
 from functools import lru_cache
 
 @lru_cache(maxsize=1)
 def get_hybrid_retriever():
     return HybridCatalogRetriever(recommender, FALLBACK_MODEL_DIR)
+
+
+@lru_cache(maxsize=1)
+def get_standalone_comparator():
+    return StandaloneModelComparator(recommender, outputs_dir=ROOT / "outputs")
+
+
+@lru_cache(maxsize=1)
+def get_rl_manager():
+    return RLLabManager(
+        recommender,
+        log_path=ROOT / "outputs" / "rl_feedback_log.jsonl",
+        benchmark_csv_path=ROOT / "outputs" / "rl_benchmark_comparison.csv",
+        benchmark_json_path=ROOT / "outputs" / "rl_benchmark_summary.json",
+    )
+
+
+class StandaloneCompareRequest(BaseModel):
+    competency_id: str = Field(..., examples=["C023"], description="ID Kompetensi BPJS")
+    top_k: int = Field(10, ge=1, le=20, description="Jumlah buku Top-K per algoritma")
+    algorithms: list[str] | None = Field(
+        None,
+        description="Daftar algoritma independen (bm25, tfidf, fasttext, e5, bge_m3, bge_reranker). Kosong = semua.",
+    )
+
+
+@app.get("/api/v1/models/comparison", tags=["Perbandingan Model Independen"])
+def get_models_comparison():
+    """Ringkasan perbandingan resmi 6 model NLP independen (tanpa penggabungan hybrid) dan hasil benchmark RL."""
+    comp = get_standalone_comparator()
+    summary = comp.get_evaluation_summary()
+    rl_bench_path = ROOT / "outputs" / "rl_benchmark_summary.json"
+    if rl_bench_path.exists():
+        summary["rl_benchmark"] = json.loads(rl_bench_path.read_text(encoding="utf-8"))
+    return summary
+
+
+@app.post("/api/v1/recommend-books/compare", tags=["Perbandingan Model Independen"])
+def compare_standalone_models(req: StandaloneCompareRequest):
+    """Membandingkan hasil rekomendasi Top-K buku per algoritma NLP secara satu per satu (non-hybrid)."""
+    comp = get_standalone_comparator()
+    try:
+        return comp.compare_for_competency(
+            req.competency_id,
+            top_k=req.top_k,
+            algorithms=req.algorithms,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class RLRecommendRequest(BaseModel):
+    competency_id: str = Field(..., examples=["C023"])
+    algorithm: RLAlgorithm = Field("linucb", description="linucb, thompson_sampling, neural_bandit, atau baseline_bge_m3")
+    current_level: float = Field(2.0, ge=0.0, le=100.0)
+    required_level: float = Field(4.0, ge=0.0, le=100.0)
+    importance: float = Field(4.0, ge=1.0, le=5.0)
+    scale_max: float = Field(5.0, gt=0.0, le=100.0)
+    top_k: int = Field(10, ge=1, le=20)
+    categories: list[str] | None = None
+
+
+class RLFeedbackRequest(BaseModel):
+    recommendation_id: str = Field(..., min_length=3)
+    book_id: str = Field(..., min_length=1)
+    rating: int = Field(..., ge=1, le=5, description="Rating pengguna 1 (tidak relevan) hingga 5 (sangat relevan)")
+    user_id: str | None = None
+
+
+class RLBenchmarkRequest(BaseModel):
+    competency_ids: list[str] | None = None
+    n_rounds: int = Field(80, ge=10, le=500)
+    candidate_pool: int = Field(20, ge=5, le=50)
+    seed: int = Field(42)
+
+
+@app.post("/api/v1/rl/recommend", tags=["Reinforcement Learning"])
+def rl_recommend(req: RLRecommendRequest):
+    """Rekomendasi Top-K buku menggunakan Contextual Bandit RL (tanpa aturan manual rule-based)."""
+    mgr = get_rl_manager()
+    try:
+        return mgr.recommend(
+            competency_id=req.competency_id,
+            algorithm=req.algorithm,
+            current_level=req.current_level,
+            required_level=req.required_level,
+            importance=req.importance,
+            scale_max=req.scale_max,
+            top_k=req.top_k,
+            categories=req.categories,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/rl/feedback", tags=["Reinforcement Learning"])
+def rl_feedback(req: RLFeedbackRequest):
+    """Menerima rating 1-5 dari pengguna dan langsung memperbarui bobot policy RL (menolak feedback ganda)."""
+    mgr = get_rl_manager()
+    try:
+        return mgr.submit_feedback(
+            recommendation_id=req.recommendation_id,
+            book_id=req.book_id,
+            rating=req.rating,
+            user_id=req.user_id,
+        )
+    except DuplicateFeedbackError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except RecommendationNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class RLDirectRatingRequest(BaseModel):
+    competency_id: str = Field(..., min_length=2)
+    book_id: str = Field(..., min_length=1)
+    rating: int = Field(..., ge=1, le=5)
+    current_level: float = Field(1.0, ge=0.0, le=5.0)
+    required_level: float = Field(4.0, ge=0.0, le=5.0)
+    importance: float = Field(4.0, ge=1.0, le=5.0)
+    user_id: str | None = None
+    algorithm: RLAlgorithm = "linucb"
+
+
+@app.post("/api/v1/rl/rate", tags=["Reinforcement Learning"])
+def rl_direct_rate(req: RLDirectRatingRequest):
+    """Mencatat rating buku 1-5 langsung dari dashboard/simulasi dan memperbarui bobot policy RL."""
+    mgr = get_rl_manager()
+    try:
+        return mgr.record_direct_rating(
+            competency_id=req.competency_id,
+            book_id=req.book_id,
+            rating=req.rating,
+            current_level=req.current_level,
+            required_level=req.required_level,
+            importance=req.importance,
+            user_id=req.user_id,
+            algorithm=req.algorithm,
+        )
+    except DuplicateFeedbackError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (RecommendationNotFoundError, KeyError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/rl/status", tags=["Reinforcement Learning"])
+def rl_status():
+    """Status policy Reinforcement Learning aktif (LinUCB, Thompson Sampling, Neural Bandit, Baseline)."""
+    return get_rl_manager().status()
+
+
+@app.post("/api/v1/rl/reset", tags=["Reinforcement Learning"])
+def rl_reset():
+    """Mengatur ulang state policy RL dan log feedback lokal."""
+    return get_rl_manager().reset()
+
+
+@app.get("/api/v1/rl/benchmark", tags=["Reinforcement Learning"])
+def rl_benchmark_get(n_rounds: int = Query(80, ge=10, le=500), seed: int = Query(42)):
+    """Menjalankan atau mengambil hasil benchmark simulasi terkontrol 3 RL vs Baseline BGE-M3."""
+    try:
+        return get_rl_manager().run_comparative_benchmark(n_rounds=n_rounds, seed=seed)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/rl/benchmark", tags=["Reinforcement Learning"])
+def rl_benchmark_post(req: RLBenchmarkRequest):
+    """Menjalankan benchmark simulasi terkontrol 4 kebijakan (LinUCB, Thompson Sampling, Neural Bandit, Baseline BGE-M3)."""
+    try:
+        return get_rl_manager().run_comparative_benchmark(
+            competency_ids=req.competency_ids,
+            n_rounds=req.n_rounds,
+            candidate_pool=req.candidate_pool,
+            seed=req.seed,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 class AssessmentCompetency(BaseModel):
     competency_id: str = Field(..., examples=['C023'])
@@ -675,7 +879,7 @@ def get_simulation_recommendation(
 
 
 # =============================================================================
-# AUTENTIKASI SESI PENGGUNA (USER 1, USER 2, USER 3)
+# AUTENTIKASI SESI PENGGUNA (USER 1, USER 2, USER 3, USER 4)
 # =============================================================================
 AUTH_USERS = {
     "user1": {
@@ -683,66 +887,338 @@ AUTH_USERS = {
         "username": "user1",
         "password": "password",
         "name": "User 1",
-        "current_role": "Junior Data Scientist",
-        "target_role": "Pratama Data Scientist",
+        "current_role": "Staf Manajemen Aset",
+        "target_role": "Standar Staf Manajemen Aset (BPJS Kesehatan)",
         "scenario_type": "single_gap",
-        "scenario_badge": "1 Competency Gap",
-        "top_gap_summary": "Kesenjangan Utama: Data Analytics (Gap 1) — Membutuhkan penguatan analitik menuju level Pratama."
+        "scenario_badge": "1 Gap · Procurement",
+        "top_gap_summary": "Kesenjangan Utama: Procurement (Gap 2) — Standar target jabatan Staf Manajemen Aset adalah level 2."
     },
     "user2": {
         "id": "user_2",
         "username": "user2",
         "password": "password",
         "name": "User 2",
-        "current_role": "Junior Data Analyst",
-        "target_role": "Pratama Data Scientist",
+        "current_role": "Asisten Deputi Komunikasi Publik dan Hubungan Masyarakat",
+        "target_role": "Standar Asisten Deputi Komunikasi Publik (BPJS Kesehatan)",
         "scenario_type": "multi_gap",
-        "scenario_badge": "3 Competency Gaps",
-        "top_gap_summary": "Gap tertinggi Anda: Machine Learning (Gap 3) — Disusul Risk Management (Gap 2) dan Data Analytics (Gap 1)."
+        "scenario_badge": "3 Gaps · Komunikasi Publik",
+        "top_gap_summary": "Gap tertinggi Anda: Negotiation Skill (Gap 3) — Disusul Public Relations (Gap 2) dan Event Management (Gap 1)."
     },
     "user3": {
         "id": "user_3",
         "username": "user3",
         "password": "password",
         "name": "User 3",
-        "current_role": "Pratama Data Scientist",
-        "target_role": "Pratama Data Scientist (Pengembangan Lanjutan)",
+        "current_role": "Kepala Bagian Rumah Tangga Corporate University",
+        "target_role": "Standar Kepala Bagian Rumah Tangga Corpu (Pengayaan)",
         "scenario_type": "zero_gap",
-        "scenario_badge": "0 Gap · Upskilling & Pengayaan",
-        "top_gap_summary": "Seluruh standar kompetensi terpenuhi (Gap 0) — Program Aktif: Upskilling Lanjutan (Evaluasi Model Machine Learning & MLOps)."
+        "scenario_badge": "0 Gap · Upskilling Corpu",
+        "top_gap_summary": "Seluruh kompetensi Kepala Bagian Rumah Tangga Corporate University terpenuhi (Gap 0) — Program Aktif: Upskilling Financial Accounting, Procurement & Inventory Management."
     },
     "user4": {
         "id": "user_4",
         "username": "user4",
         "password": "password",
         "name": "User 4",
-        "current_role": "Junior Data Scientist",
-        "target_role": "Pratama Data Scientist",
+        "current_role": "Data Scientist Specialist Pratama",
+        "target_role": "Standar Data Scientist Specialist Pratama (BPJS Kesehatan)",
         "scenario_type": "single_gap",
         "scenario_badge": "1 Gap · Fokus Data Management",
-        "top_gap_summary": "Kesenjangan Utama: Data Management (Gap 3) — Seluruh kompetensi lain telah terpenuhi (Gap 0); sistem merekomendasikan bahan bacaan terstruktur untuk mulai mempelajari tata kelola data."
+        "top_gap_summary": "Kesenjangan Utama: Data Management (Gap 3) — Seluruh kompetensi Data Science lainnya terpenuhi (Gap 0); sistem merekomendasikan bacaan tata kelola data."
+    },
+    "admin": {
+        "id": "admin",
+        "username": "admin",
+        "password": "admin123",
+        "name": "Super Admin SDM",
+        "role": "admin",
+        "current_role": "Super Admin e-Library & Diklat",
+        "target_role": "Tata Kelola Kompetensi & AI Analytics",
+        "scenario_type": "zero_gap",
+        "scenario_badge": "SUPER ADMIN",
+        "top_gap_summary": "Pusat Kendali 490 Jabatan, Pemetaan 973 Buku, Statistik Gap Karyawan, & RL Analytics Lab."
     }
 }
+
+class SkillSelectionInput(BaseModel):
+    competency_id: str = Field(..., min_length=2)
+    mastered: bool = False
+    current_level: Optional[float] = Field(None, ge=0.0, le=5.0)
+    required_level: Optional[float] = Field(None, ge=1.0, le=5.0)
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=80)
+    username: str = Field(..., min_length=3, max_length=32)
+    password: str = Field(..., min_length=4, max_length=64)
+    job_role_id: str = Field("CUSTOM_NO_ROLE")
+    skills: list[SkillSelectionInput] = Field(default_factory=list)
+
+
+class JobRoleMatchRequest(BaseModel):
+    skill_ids: list[str] = Field(default_factory=list)
+    top_k: int = Field(5, ge=1, le=10)
+
 
 class LoginRequest(BaseModel):
     username: str
     password: Optional[str] = "password"
 
+
+def _sanitize_auth_user(user: dict) -> dict:
+    clean = {k: v for k, v in user.items() if k != "password"}
+    clean["role"] = str(clean.get("role", "user"))
+    return clean
+
+
+@app.get('/api/v1/admin/overview', tags=['Super Admin Dashboard'])
+def admin_overview():
+    """Mengagregasi data KPI, sebaran gap karyawan, kamus jabatan, kategori buku, serta metrik NLP & RL untuk Super Admin."""
+    roles = load_job_roles()
+    reg_records = list_registered_users()
+    mgr = get_rl_manager()
+    rl_status_data = mgr.status()
+
+    # Gabungkan 4 akun demo karyawan + seluruh akun registrasi baru
+    unified_users: list[dict] = []
+    profiles_for_stats: list[dict] = []
+
+    for prof in SIMULATION_PROFILES:
+        assessments = prof.get("assessments", [])
+        gap_cnt = sum(1 for a in assessments if float(a.get("gap", 0)) > 0)
+        mastered_cnt = sum(1 for a in assessments if float(a.get("gap", 0)) == 0)
+        profiles_for_stats.append(prof)
+        unified_users.append(
+            {
+                "id": prof["id"],
+                "username": prof["id"].replace("_", ""),
+                "name": prof["name"],
+                "source": "Akun Demo",
+                "can_delete": False,
+                "current_role": prof["current_role"],
+                "scenario_type": prof["scenario_type"],
+                "scenario_badge": prof["scenario_badge"],
+                "gap_count": gap_cnt,
+                "mastered_count": mastered_cnt,
+                "top_gap_summary": prof.get("top_gap_summary", ""),
+                "assessments": assessments,
+            }
+        )
+
+    for rec in reg_records:
+        auth = rec["auth"]
+        prof = rec["profile"]
+        assessments = prof.get("assessments", [])
+        gap_cnt = sum(1 for a in assessments if float(a.get("gap", 0)) > 0)
+        mastered_cnt = sum(1 for a in assessments if float(a.get("gap", 0)) == 0)
+        profiles_for_stats.append(prof)
+        unified_users.append(
+            {
+                "id": prof["id"],
+                "username": auth["username"],
+                "name": prof["name"],
+                "source": "Registrasi Baru",
+                "can_delete": True,
+                "current_role": prof["current_role"],
+                "scenario_type": prof["scenario_type"],
+                "scenario_badge": prof["scenario_badge"],
+                "gap_count": gap_cnt,
+                "mastered_count": mastered_cnt,
+                "top_gap_summary": prof.get("top_gap_summary", ""),
+                "assessments": assessments,
+            }
+        )
+
+    # Distribusi skenario
+    scen_counts = {"single_gap": 0, "multi_gap": 0, "zero_gap": 0}
+    comp_gap_agg: dict[str, dict] = {}
+    total_active_gaps = 0
+    for prof in profiles_for_stats:
+        stype = str(prof.get("scenario_type", "single_gap"))
+        if stype in scen_counts:
+            scen_counts[stype] += 1
+        for a in prof.get("assessments", []):
+            gap_val = float(a.get("gap", 0))
+            if gap_val > 0:
+                total_active_gaps += 1
+                cid = str(a["competency_id"])
+                cname = str(a["competency_name"])
+                bucket = comp_gap_agg.setdefault(
+                    cid,
+                    {"competency_id": cid, "competency_name": cname, "affected_users": 0, "gap_sum": 0.0, "max_gap": 0.0},
+                )
+                bucket["affected_users"] += 1
+                bucket["gap_sum"] += gap_val
+                bucket["max_gap"] = max(bucket["max_gap"], gap_val)
+
+    top_gap_competencies = sorted(
+        [
+            {
+                "competency_id": v["competency_id"],
+                "competency_name": v["competency_name"],
+                "affected_users": v["affected_users"],
+                "avg_gap": round(v["gap_sum"] / v["affected_users"], 2),
+                "max_gap": round(v["max_gap"], 2),
+            }
+            for v in comp_gap_agg.values()
+        ],
+        key=lambda item: (-item["affected_users"], -item["avg_gap"], item["competency_name"]),
+    )[:10]
+
+    # Distribusi kategori katalog buku
+    catalog_categories: list[dict] = []
+    if recommender.catalog is not None and "kategori_buku" in recommender.catalog.columns:
+        cat_series = recommender.catalog["kategori_buku"].fillna("Lainnya").astype(str).value_counts().head(10)
+        catalog_categories = [{"category": str(cat), "count": int(cnt)} for cat, cnt in cat_series.items()]
+
+    # Distribusi jumlah skill teknis hijau di 490 jabatan Excel
+    skill_hist: dict[int, int] = {}
+    for role in roles:
+        n_sk = len(role.get("skills", []))
+        skill_hist[n_sk] = skill_hist.get(n_sk, 0) + 1
+    job_skill_distribution = [
+        {"label": f"{k} Skill Teknis", "skill_count": k, "roles_count": skill_hist[k]}
+        for k in sorted(skill_hist.keys())
+    ]
+
+    # Perbandingan 6 model NLP + kurva belajar RL
+    comp_summary = get_standalone_comparator().get_evaluation_summary()
+    rl_bench_path = ROOT / "outputs" / "rl_benchmark_summary.json"
+    rl_benchmark = None
+    if rl_bench_path.exists():
+        try:
+            rl_benchmark = json.loads(rl_bench_path.read_text(encoding="utf-8"))
+        except Exception:
+            rl_benchmark = None
+    if not rl_benchmark or "learning_curves" not in rl_benchmark:
+        rl_benchmark = mgr.run_comparative_benchmark(n_rounds=80, seed=42)
+
+    return {
+        "status": "success",
+        "kpis": {
+            "total_users": len(unified_users),
+            "demo_users": len(SIMULATION_PROFILES),
+            "registered_users": len(reg_records),
+            "total_job_roles": len(roles),
+            "total_competencies": int(len(recommender.profiles)),
+            "total_books": int(len(recommender.catalog)) if recommender.catalog is not None else 0,
+            "total_rl_feedback": int(rl_status_data.get("total_feedback_events", 0)),
+            "total_active_gaps": total_active_gaps,
+        },
+        "scenario_distribution": [
+            {"key": "single_gap", "label": "Single Gap (Fokus 1 Skill)", "count": scen_counts["single_gap"]},
+            {"key": "multi_gap", "label": "Multi-Gap (Prioritas Berbobot)", "count": scen_counts["multi_gap"]},
+            {"key": "zero_gap", "label": "0 Gap (Siap / Upskilling)", "count": scen_counts["zero_gap"]},
+        ],
+        "top_gap_competencies": top_gap_competencies,
+        "catalog_categories": catalog_categories,
+        "job_skill_distribution": job_skill_distribution,
+        "users": unified_users,
+        "model_comparison": comp_summary,
+        "rl_status": rl_status_data,
+        "rl_recent_feedback": mgr.recent_feedback(limit=25),
+        "rl_benchmark": rl_benchmark,
+    }
+
+
+@app.delete('/api/v1/admin/users/{user_id}', tags=['Super Admin Dashboard'])
+def admin_delete_user(user_id: str):
+    """Menghapus akun pengguna hasil registrasi baru dari penyimpanan."""
+    deleted = delete_registered_user(user_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Akun registrasi tidak ditemukan atau merupakan akun demo bawaan.")
+    return {"status": "success", "deleted_user_id": user_id}
+
+
+@app.get('/api/v1/job-roles', tags=['Autentikasi Sesi'])
+def list_job_roles(q: str = Query("", description="Filter nama jabatan atau unit kerja")):
+    """Mengambil kamus 490 jabatan BPJS Kesehatan beserta skill fungsional teknis (kolom hijau Excel)."""
+    roles = load_job_roles()
+    term = q.strip().lower()
+    if term:
+        roles = [
+            r for r in roles
+            if term in str(r.get("display_label", "")).lower()
+            or term in str(r.get("jabatan", "")).lower()
+            or term in str(r.get("unit_kerja", "")).lower()
+            or term in str(r.get("direktorat", "")).lower()
+        ]
+    return {
+        "status": "success",
+        "total_roles": len(roles),
+        "roles": roles,
+    }
+
+
+@app.post('/api/v1/job-roles/match', tags=['Autentikasi Sesi'])
+def match_job_roles(req: JobRoleMatchRequest):
+    """Mencocokkan daftar skill yang dimiliki user ke jabatan BPJS Kesehatan paling relevan."""
+    matches = match_job_roles_by_skills(req.skill_ids, top_k=req.top_k)
+    return {
+        "status": "success",
+        "total_matched": len(matches),
+        "matches": matches,
+    }
+
+
+@app.post('/api/v1/auth/register', tags=['Autentikasi Sesi'], status_code=status.HTTP_201_CREATED)
+def register(req: RegisterRequest):
+    """Mendaftarkan akun baru berdasarkan jabatan BPJS Kesehatan dan skill yang sudah dikuasai."""
+    try:
+        auth_user, profile = register_user_account(
+            name=req.name,
+            username=req.username,
+            password=req.password,
+            job_role_id=req.job_role_id,
+            skill_selections=[s.model_dump() for s in req.skills],
+            reserved_usernames=set(AUTH_USERS.keys()),
+        )
+    except DuplicateUsernameError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except JobRoleNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return {
+        "status": "success",
+        "session_token": f"session-{auth_user['id']}",
+        "user": _sanitize_auth_user(auth_user),
+        "profile": profile,
+    }
+
+
 @app.post('/api/v1/auth/login', tags=['Autentikasi Sesi'])
 def login(req: LoginRequest):
     u = req.username.strip().lower()
     user = AUTH_USERS.get(u)
+    is_preset = user is not None
     if not user:
         for cand in AUTH_USERS.values():
             if cand['id'] == u or cand['name'].lower() == u:
                 user = cand
+                is_preset = True
                 break
     if not user:
-        raise HTTPException(status_code=401, detail="Akun tidak ditemukan. Gunakan user1, user2, user3, atau user4.")
+        user = get_registered_auth_user(u)
+
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="Akun tidak ditemukan. Silakan daftar akun baru atau gunakan akun demo user1–user4.",
+        )
+
+    if is_preset:
+        if req.password not in (None, "", user["password"]):
+            raise HTTPException(status_code=401, detail="Password salah untuk akun demo.")
+    else:
+        if (req.password or "") != user.get("password"):
+            raise HTTPException(status_code=401, detail="Password salah. Periksa kembali username dan password Anda.")
+
     return {
         "status": "success",
         "session_token": f"session-{user['id']}",
-        "user": user
+        "user": _sanitize_auth_user(user),
     }
 
 

@@ -1,6 +1,5 @@
 """Model Cross-Encoder Reranker (BAAI/bge-reranker-base / bge-reranker-v2-m3)."""
 from __future__ import annotations
-from pathlib import Path
 import numpy as np
 import pandas as pd
 from src.preprocessing import normalize_text

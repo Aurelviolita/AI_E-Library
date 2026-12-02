@@ -1,0 +1,251 @@
+{
+  "status": "success",
+  "evaluation_scope": "SIMULASI_TERKONTROL",
+  "is_simulated_reward": true,
+  "seed": 42,
+  "rounds": 60,
+  "competencies_tested": [
+    "C023",
+    "C065",
+    "C066",
+    "C057",
+    "C038"
+  ],
+  "results": [
+    {
+      "algorithm": "linucb",
+      "is_rl": true,
+      "rounds": 60,
+      "cumulative_reward": 37.3655,
+      "average_reward": 0.6228,
+      "final_20_avg_reward": 0.6299,
+      "cumulative_pseudo_regret": 1.6474,
+      "avg_step_latency_ms": 0.1768,
+      "total_time_ms": 10.61
+    },
+    {
+      "algorithm": "thompson_sampling",
+      "is_rl": true,
+      "rounds": 60,
+      "cumulative_reward": 36.1468,
+      "average_reward": 0.6024,
+      "final_20_avg_reward": 0.5979,
+      "cumulative_pseudo_regret": 2.8661,
+      "avg_step_latency_ms": 0.4067,
+      "total_time_ms": 24.4
+    },
+    {
+      "algorithm": "baseline_bge_m3",
+      "is_rl": false,
+      "rounds": 60,
+      "cumulative_reward": 35.7152,
+      "average_reward": 0.5953,
+      "final_20_avg_reward": 0.5927,
+      "cumulative_pseudo_regret": 3.2976,
+      "avg_step_latency_ms": 0.0448,
+      "total_time_ms": 2.69
+    },
+    {
+      "algorithm": "neural_bandit",
+      "is_rl": true,
+      "rounds": 60,
+      "cumulative_reward": 35.0317,
+      "average_reward": 0.5839,
+      "final_20_avg_reward": 0.5855,
+      "cumulative_pseudo_regret": 3.9812,
+      "avg_step_latency_ms": 0.5738,
+      "total_time_ms": 34.43
+    }
+  ],
+  "learning_curves": {
+    "linucb": [
+      {
+        "round": 7,
+        "cumulative_avg_reward": 0.6111,
+        "window_avg_reward": 0.6111
+      },
+      {
+        "round": 14,
+        "cumulative_avg_reward": 0.6073,
+        "window_avg_reward": 0.6036
+      },
+      {
+        "round": 21,
+        "cumulative_avg_reward": 0.6101,
+        "window_avg_reward": 0.6156
+      },
+      {
+        "round": 28,
+        "cumulative_avg_reward": 0.6158,
+        "window_avg_reward": 0.6329
+      },
+      {
+        "round": 35,
+        "cumulative_avg_reward": 0.6165,
+        "window_avg_reward": 0.6195
+      },
+      {
+        "round": 42,
+        "cumulative_avg_reward": 0.6212,
+        "window_avg_reward": 0.6444
+      },
+      {
+        "round": 49,
+        "cumulative_avg_reward": 0.6215,
+        "window_avg_reward": 0.6233
+      },
+      {
+        "round": 56,
+        "cumulative_avg_reward": 0.6219,
+        "window_avg_reward": 0.6245
+      },
+      {
+        "round": 60,
+        "cumulative_avg_reward": 0.6228,
+        "window_avg_reward": 0.6316
+      }
+    ],
+    "thompson_sampling": [
+      {
+        "round": 7,
+        "cumulative_avg_reward": 0.619,
+        "window_avg_reward": 0.619
+      },
+      {
+        "round": 14,
+        "cumulative_avg_reward": 0.603,
+        "window_avg_reward": 0.5869
+      },
+      {
+        "round": 21,
+        "cumulative_avg_reward": 0.6045,
+        "window_avg_reward": 0.6077
+      },
+      {
+        "round": 28,
+        "cumulative_avg_reward": 0.6011,
+        "window_avg_reward": 0.5907
+      },
+      {
+        "round": 35,
+        "cumulative_avg_reward": 0.6023,
+        "window_avg_reward": 0.6074
+      },
+      {
+        "round": 42,
+        "cumulative_avg_reward": 0.6055,
+        "window_avg_reward": 0.621
+      },
+      {
+        "round": 49,
+        "cumulative_avg_reward": 0.6043,
+        "window_avg_reward": 0.5975
+      },
+      {
+        "round": 56,
+        "cumulative_avg_reward": 0.6036,
+        "window_avg_reward": 0.599
+      },
+      {
+        "round": 60,
+        "cumulative_avg_reward": 0.6024,
+        "window_avg_reward": 0.598
+      }
+    ],
+    "neural_bandit": [
+      {
+        "round": 7,
+        "cumulative_avg_reward": 0.5866,
+        "window_avg_reward": 0.5866
+      },
+      {
+        "round": 14,
+        "cumulative_avg_reward": 0.5741,
+        "window_avg_reward": 0.5617
+      },
+      {
+        "round": 21,
+        "cumulative_avg_reward": 0.5791,
+        "window_avg_reward": 0.5889
+      },
+      {
+        "round": 28,
+        "cumulative_avg_reward": 0.5816,
+        "window_avg_reward": 0.5891
+      },
+      {
+        "round": 35,
+        "cumulative_avg_reward": 0.5817,
+        "window_avg_reward": 0.582
+      },
+      {
+        "round": 42,
+        "cumulative_avg_reward": 0.5832,
+        "window_avg_reward": 0.5907
+      },
+      {
+        "round": 49,
+        "cumulative_avg_reward": 0.5826,
+        "window_avg_reward": 0.5793
+      },
+      {
+        "round": 56,
+        "cumulative_avg_reward": 0.5836,
+        "window_avg_reward": 0.5905
+      },
+      {
+        "round": 60,
+        "cumulative_avg_reward": 0.5839,
+        "window_avg_reward": 0.5963
+      }
+    ],
+    "baseline_bge_m3": [
+      {
+        "round": 7,
+        "cumulative_avg_reward": 0.5986,
+        "window_avg_reward": 0.5986
+      },
+      {
+        "round": 14,
+        "cumulative_avg_reward": 0.5949,
+        "window_avg_reward": 0.5913
+      },
+      {
+        "round": 21,
+        "cumulative_avg_reward": 0.5982,
+        "window_avg_reward": 0.6046
+      },
+      {
+        "round": 28,
+        "cumulative_avg_reward": 0.5963,
+        "window_avg_reward": 0.5908
+      },
+      {
+        "round": 35,
+        "cumulative_avg_reward": 0.5958,
+        "window_avg_reward": 0.5937
+      },
+      {
+        "round": 42,
+        "cumulative_avg_reward": 0.5967,
+        "window_avg_reward": 0.601
+      },
+      {
+        "round": 49,
+        "cumulative_avg_reward": 0.5953,
+        "window_avg_reward": 0.5867
+      },
+      {
+        "round": 56,
+        "cumulative_avg_reward": 0.596,
+        "window_avg_reward": 0.601
+      },
+      {
+        "round": 60,
+        "cumulative_avg_reward": 0.5953,
+        "window_avg_reward": 0.6007
+      }
+    ]
+  },
+  "disclaimer": "Evaluasi benchmark menggunakan reward simulasi pada skenario terkontrol agar perbandingan LinUCB, Linear Thompson Sampling, Neural Bandit, dan Baseline BGE-M3 tanpa RL berlangsung adil dan dapat direproduksi. Bukan merupakan log interaksi pengguna nyata BPJS Kesehatan."
+}

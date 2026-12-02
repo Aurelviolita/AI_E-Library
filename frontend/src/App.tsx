@@ -9,7 +9,9 @@ import { Recommendations } from "./pages/Recommendations";
 import { Mapping } from "./pages/Mapping";
 import { Catalog } from "./pages/Catalog";
 import { SettingsPage } from "./pages/SettingsPage";
+import { AdminDashboard, type AdminTab } from "./pages/AdminDashboard";
 import { LoginPage } from "./pages/LoginPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { findCompetency, getCompetencies, getHealth, type Competency, type Health, type UserSession } from "./api";
 
 export default function App() {
@@ -21,7 +23,16 @@ export default function App() {
       return null;
     }
   });
-  const [page, setPage] = useState<Page>("dashboard");
+  const [page, setPage] = useState<Page>(() => {
+    try {
+      const raw = localStorage.getItem("bpjs_elibrary_session");
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed?.role === "admin" ? "admin" : "dashboard";
+    } catch {
+      return "dashboard";
+    }
+  });
+  const [adminTab, setAdminTab] = useState<AdminTab>("overview");
   const [collapsed, setCollapsed] = useState(false);
   const mobileDialog = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -119,13 +130,34 @@ export default function App() {
   }
 
   if (!session) {
-    return <LoginPage onLogin={(newSession) => setSession(newSession)} />;
+    return (
+      <LoginPage
+        onLogin={(newSession) => {
+          setSession(newSession);
+          setPage(newSession.role === "admin" ? "admin" : "dashboard");
+        }}
+      />
+    );
   }
 
+  const isAdmin = session.role === "admin";
+
   return (
-    <div className={`app ${collapsed ? "is-collapsed" : ""}`}>
+    <div className={`app ${isAdmin ? "is-admin" : ""} ${collapsed ? "is-collapsed" : ""}`}>
       <aside className="sidebar">
-        <Sidebar page={page} go={navigate} compact={collapsed} toggle={() => setCollapsed(!collapsed)} />
+        <Sidebar
+          page={page}
+          go={navigate}
+          compact={collapsed}
+          toggle={() => setCollapsed(!collapsed)}
+          isAdmin={isAdmin}
+          adminTab={adminTab}
+          onSelectAdminTab={(t) => {
+            setAdminTab(t);
+            navigate("admin");
+          }}
+          onLogout={handleLogout}
+        />
       </aside>
       <dialog
         ref={mobileDialog}
@@ -138,7 +170,17 @@ export default function App() {
           <button className="mobile-close" onClick={() => mobileDialog.current?.close()} aria-label="Tutup menu">
             <X size={21} />
           </button>
-          <Sidebar page={page} go={navigate} />
+          <Sidebar
+            page={page}
+            go={navigate}
+            isAdmin={isAdmin}
+            adminTab={adminTab}
+            onSelectAdminTab={(t) => {
+              setAdminTab(t);
+              navigate("admin");
+            }}
+            onLogout={handleLogout}
+          />
         </div>
       </dialog>
       <div className="main-shell">
@@ -149,9 +191,14 @@ export default function App() {
           onSearch={search}
           session={session}
           onLogout={handleLogout}
+          onOpenProfile={() => navigate("profile")}
+          onOpenSettings={() => navigate("settings")}
+          isAdmin={isAdmin}
+          adminTab={adminTab}
         />
         <main id="main-content">
-          <div className="page-content" key={page}>
+          <div className="page-content" key={`${page}-${adminTab}`}>
+            {page === "admin" && <AdminDashboard go={navigate} activeTab={adminTab} />}
             {page === "dashboard" && (
               <Dashboard
                 go={navigate}
@@ -173,6 +220,14 @@ export default function App() {
             {page === "mapping" && <Mapping onMapped={refreshHealth} />}
             {page === "catalog" && (
               <Catalog key={catalogVersion} open={setSelected} query={catalogQuery} setQuery={setCatalogQuery} total={health?.catalog_books_count} />
+            )}
+            {page === "profile" && (
+              <ProfilePage
+                session={session}
+                open={setSelected}
+                go={navigate}
+                onSelectCompetency={(competencyId) => search(competencyId)}
+              />
             )}
             {page === "settings" && (
               <SettingsPage health={health} healthError={healthError} checkedAt={healthCheckedAt} checking={healthChecking} refresh={refreshHealth} />

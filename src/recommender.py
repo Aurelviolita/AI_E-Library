@@ -23,7 +23,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
-from src.preprocessing import normalize_text, clean_text_for_lexical
+from src.preprocessing import normalize_text
 
 
 class BookRecommender:
@@ -370,6 +370,7 @@ class BookRecommender:
 
         query_latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
         order = eligible[np.argsort(-scores[eligible])[:top_k]]
+        comp_name = str(self.profiles.iloc[comp_idx]["competency_name"])
         results = []
         for rank, book_index in enumerate(order, start=1):
             row = self.catalog.iloc[int(book_index)]
@@ -381,6 +382,8 @@ class BookRecommender:
                 "author": str(row.get("author", "")),
                 "tahun": str(row.get("tahun", "")),
                 "kategori": str(row.get("kategori_buku", "")),
+                "abstrak": str(row.get("abstrak", "")),
+                "kompetensi": comp_name,
                 "score": score,
                 "skor_model": score,
                 "model": f"{self.model_name}_precomputed",

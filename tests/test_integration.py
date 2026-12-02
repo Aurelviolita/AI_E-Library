@@ -5,7 +5,6 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import pandas as pd
 from src.preprocessing import load_and_enrich_competencies, load_and_prepare_books
 from src.recommender import BookRecommender
 

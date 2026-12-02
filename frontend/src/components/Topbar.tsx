@@ -1,77 +1,104 @@
-import { ArrowRight, ChevronRight, LogOut, Menu, Search, User } from "lucide-react";
-import { useState, type Ref } from "react";
+import { ChevronRight, Menu, Settings, ShieldCheck, User } from "lucide-react";
+import type { Ref } from "react";
 import { nav } from "../data/navigation";
 import type { Page } from "../types";
+import type { AdminTab } from "../pages/AdminDashboard";
 import type { UserSession } from "../api";
+
+const ADMIN_TAB_LABELS: Record<AdminTab, string> = {
+  overview: "Ringkasan & Grafik",
+  users: "Data Karyawan",
+  roles: "Jabatan",
+  ai_rl: "Lab AI & RL"
+};
 
 export function Topbar({
   page,
   menuButton,
   onMenu,
-  onSearch,
   session,
-  onLogout
+  onOpenProfile,
+  onOpenSettings,
+  isAdmin = false,
+  adminTab = "overview"
 }: {
   page: Page;
   menuButton: Ref<HTMLButtonElement>;
   onMenu: () => void;
-  onSearch: (query: string) => void;
+  onSearch?: (query: string) => void;
   session: UserSession;
-  onLogout: () => void;
+  onLogout?: () => void;
+  onOpenProfile?: () => void;
+  onOpenSettings?: () => void;
+  isAdmin?: boolean;
+  adminTab?: AdminTab;
 }) {
-  const [query, setQuery] = useState("");
+  const currentLabel =
+    page === "admin"
+      ? ADMIN_TAB_LABELS[adminTab]
+      : nav.find((item) => item.id === page)?.label ?? "";
 
   return (
-    <header className="topbar">
+    <header className={`topbar ${isAdmin ? "topbar-admin" : ""}`}>
       <button ref={menuButton} className="mobile-menu icon-button" onClick={onMenu} aria-label="Buka menu navigasi">
         <Menu size={22} />
       </button>
 
       <div className="breadcrumb">
-        <span>Perpustakaan</span>
-        <ChevronRight size={13} />
-        <strong>{nav.find((item) => item.id === page)?.label}</strong>
+        {isAdmin ? (
+          <>
+            <span className="admin-topbar-pill">SUPER ADMIN</span>
+            <ChevronRight size={13} />
+            <strong>{currentLabel}</strong>
+          </>
+        ) : (
+          <>
+            <span>e-Library</span>
+            <ChevronRight size={13} />
+            <strong>{currentLabel}</strong>
+          </>
+        )}
       </div>
 
-      <form
-        className="global-search"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSearch(query.trim());
-        }}
-      >
-        <Search size={16} />
-        <input
-          aria-label="Cari buku, penulis, atau kode kompetensi"
-          placeholder="Cari buku atau penulis…"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <button aria-label="Cari di katalog"><ArrowRight size={16} /></button>
-      </form>
-
-      {/* USER PROFILE INFO & LOGOUT BUTTON */}
       <div className="topbar-session-area">
-        <div className="topbar-session-badge">
-          <div className="topbar-user-avatar">
-            <User size={15} />
-          </div>
-          <div className="topbar-user-info">
-            <span className="topbar-user-name">{session.name}</span>
-            <span className="topbar-user-role">{session.current_role}</span>
-          </div>
-        </div>
+        {onOpenSettings && (
+          <button
+            type="button"
+            className={`topbar-icon-btn ${page === "settings" ? "active" : ""}`}
+            onClick={onOpenSettings}
+            title="Pengaturan & Status Sistem"
+            aria-label="Pengaturan & Status Sistem"
+          >
+            <Settings size={16} />
+          </button>
+        )}
 
-        <button
-          type="button"
-          className="topbar-logout-btn"
-          onClick={onLogout}
-          title="Keluar dari sesi akun karyawan"
-        >
-          <LogOut size={14} />
-          <span>Keluar</span>
-        </button>
+        {!isAdmin && onOpenProfile ? (
+          <button
+            type="button"
+            className="topbar-session-badge is-clickable"
+            onClick={onOpenProfile}
+            title="Buka Profil & Kompetensi Saya"
+          >
+            <div className="topbar-user-avatar">
+              <User size={15} />
+            </div>
+            <div className="topbar-user-info">
+              <span className="topbar-user-name">{session.name}</span>
+              <span className="topbar-user-role">{session.current_role}</span>
+            </div>
+          </button>
+        ) : (
+          <div className={`topbar-session-badge ${isAdmin ? "is-admin" : ""}`}>
+            <div className="topbar-user-avatar">
+              {isAdmin ? <ShieldCheck size={15} /> : <User size={15} />}
+            </div>
+            <div className="topbar-user-info">
+              <span className="topbar-user-name">{session.name}</span>
+              <span className="topbar-user-role">{session.current_role}</span>
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

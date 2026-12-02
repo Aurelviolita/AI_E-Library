@@ -1,5 +1,5 @@
 """Pencocokan 67 kompetensi dengan semua buku, tanpa Google Books API."""
-import re, time, json
+import re
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -120,7 +120,7 @@ def auto_mapping(pairs,books,minimum_percentile=95,minimum_positive=True):
     return merged
 
 def operational_metrics(topdf,books,comps,elapsed):
-    n=len(books);k=len(comps); actual=topdf.groupby('competency_id').size()
+    n=len(books);k=len(comps)
     coverage=topdf.book_id.nunique()/n if n else 0
     category_div=topdf.groupby('competency_id').kategori_buku.nunique().mean() if len(topdf) else 0
     return dict(model=topdf.model.iloc[0] if len(topdf) else 'unknown',buku_katalog=n,kompetensi=k,rekomendasi=len(topdf),fillrate_10=len(topdf)/(k*10),catalog_coverage=coverage,rata_kategori=category_div,waktu_total_detik=elapsed,waktu_per_kompetensi_detik=elapsed/k)

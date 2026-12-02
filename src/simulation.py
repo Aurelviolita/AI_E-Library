@@ -6,184 +6,221 @@ Menyediakan data tetap 3 profil karyawan untuk demonstrasi:
 3. User 3: 0 Gap / Upskilling Materi Lanjutan (Pratama Data Scientist)
 """
 from __future__ import annotations
-from typing import Any, Callable, Literal
-from src.personalized_learning import Gap, calculate_gaps, merge_learning_recommendations
+from typing import Any, Callable
+from src.personalized_learning import calculate_gaps, merge_learning_recommendations
+from src.job_roles import get_registered_simulation_profile
 
 SIMULATION_PROFILES: list[dict[str, Any]] = [
     {
         "id": "user_1",
         "name": "User 1",
-        "current_role": "Junior Data Scientist",
-        "target_role": "Pratama Data Scientist",
+        "current_role": "Staf Manajemen Aset",
+        "target_role": "Standar Staf Manajemen Aset (BPJS Kesehatan)",
         "scenario_type": "single_gap",
-        "scenario_badge": "1 Competency Gap",
-        "scenario_title": "Satu Competency Gap (Data Analytics)",
-        "top_gap_summary": "Kesenjangan Utama Anda: Data Analytics (Gap 1) — Membutuhkan penguatan analitik menuju level Pratama.",
-        "narrative": "Junior Data Scientist ingin naik ke Pratama Data Scientist. Hasil asesmen menunjukkan Data Analytics bernilai 3, sedangkan targetnya 4 (Gap = 1). Sistem merekomendasikan buku untuk memperkuat Data Analytics.",
+        "scenario_badge": "1 Gap · Procurement",
+        "scenario_title": "Satu Competency Gap (Procurement — Staf Manajemen Aset)",
+        "top_gap_summary": "Kesenjangan Utama Anda: Procurement (Gap 2) — Standar target jabatan Staf Manajemen Aset adalah level 2.",
+        "narrative": "Staf Manajemen Aset sudah menguasai Legal Drafting (level 1/1) dan Inventory Management (level 2/2), namun belum menguasai Procurement (aktual 0 dari target 2, Gap = 2). Sistem merekomendasikan buku pengadaan (Procurement) berbasis BGE-M3.",
         "assessments": [
             {
-                "competency_id": "C066",
-                "competency_name": "Data Analytics",
-                "current_level": 3.0,
-                "required_level": 4.0,
-                "importance": 4.0,
-                "gap": 1.0,
-                "priority_label": "Prioritas Pengembangan",
-                "notes": "Target jabatan Pratama Data Scientist membutuhkan penguasaan analitik tingkat 4."
+                "competency_id": "C053",
+                "competency_name": "Procurement",
+                "current_level": 0.0,
+                "required_level": 2.0,
+                "importance": 3.0,
+                "gap": 2.0,
+                "priority_label": "Perlu (Important · Gap 2)",
+                "notes": "Standar jabatan Staf Manajemen Aset membutuhkan penguasaan Procurement level 2."
+            },
+            {
+                "competency_id": "C028",
+                "competency_name": "Legal Drafting",
+                "current_level": 1.0,
+                "required_level": 1.0,
+                "importance": 3.0,
+                "gap": 0.0,
+                "priority_label": "Sudah Terpenuhi (Gap 0)",
+                "notes": "Sudah dikuasai sesuai standar Staf Manajemen Aset (level 1)."
+            },
+            {
+                "competency_id": "C054",
+                "competency_name": "Inventory Management",
+                "current_level": 2.0,
+                "required_level": 2.0,
+                "importance": 3.0,
+                "gap": 0.0,
+                "priority_label": "Sudah Terpenuhi (Gap 0)",
+                "notes": "Sudah dikuasai sesuai standar Staf Manajemen Aset (level 2)."
             }
         ]
     },
     {
         "id": "user_2",
         "name": "User 2",
-        "current_role": "Junior Data Analyst",
-        "target_role": "Pratama Data Scientist",
+        "current_role": "Asisten Deputi Komunikasi Publik dan Hubungan Masyarakat",
+        "target_role": "Standar Asisten Deputi Komunikasi Publik (BPJS Kesehatan)",
         "scenario_type": "multi_gap",
-        "scenario_badge": "3 Competency Gaps",
-        "scenario_title": "Tiga Competency Gap (Multi-Gap Berbobot)",
-        "top_gap_summary": "Gap tertinggi Anda: Machine Learning (Gap 3) — Disusul Risk Management (Gap 2) dan Data Analytics (Gap 1). Rekomendasi di bawah memprioritaskan penutupan gap terbesar.",
-        "narrative": "Junior Data Analyst ingin beralih menjadi Pratama Data Scientist. Asesmen menunjukkan 3 gap: Machine Learning (Gap 3), Risk Management (Gap 2), dan Data Analytics (Gap 1). Sistem merekomendasikan buku terintegrasi dengan bobot prioritas Gap 3 > Gap 2 > Gap 1.",
+        "scenario_badge": "3 Gaps · Komunikasi Publik",
+        "scenario_title": "Tiga Competency Gap Mutlak (Multi-Gap Berbobot)",
+        "top_gap_summary": "Gap tertinggi Anda: Negotiation Skill (Gap 3) — Disusul Public Relations (Gap 2) dan Event Management (Gap 1).",
+        "narrative": "Asisten Deputi Komunikasi Publik dan Hubungan Masyarakat memiliki 3 kompetensi wajib berstatus Mutlak (target 4): Negotiation Skill (Gap 3), Public Relations (Gap 2), dan Event Management (Gap 1). Sistem mengurutkan rekomendasi sesuai bobot gap terbesar.",
         "assessments": [
             {
-                "competency_id": "C057",
-                "competency_name": "Machine Learning (IT Software Dev)",
+                "competency_id": "C037",
+                "competency_name": "Negotiation Skill",
                 "current_level": 1.0,
                 "required_level": 4.0,
                 "importance": 5.0,
                 "gap": 3.0,
-                "priority_label": "Prioritas Sangat Tinggi (Gap 3)",
-                "notes": "Fondasi algoritma dan implementasi Machine Learning sangat krusial untuk promosi."
+                "priority_label": "Mutlak (Essensial · Gap 3)",
+                "notes": "Kemampuan negosiasi lintas pemangku kepentingan pada level strategis (target 4)."
             },
             {
-                "competency_id": "C023",
-                "competency_name": "Risk Management",
+                "competency_id": "C038",
+                "competency_name": "Public Relations",
                 "current_level": 2.0,
                 "required_level": 4.0,
-                "importance": 3.0,
+                "importance": 5.0,
                 "gap": 2.0,
-                "priority_label": "Prioritas Menengah (Gap 2)",
-                "notes": "Mitigasi risiko operasional, kepatuhan, dan integritas data layanan kesehatan."
+                "priority_label": "Mutlak (Essensial · Gap 2)",
+                "notes": "Pengelolaan komunikasi publik dan citra korporat BPJS Kesehatan (target 4)."
             },
             {
-                "competency_id": "C066",
-                "competency_name": "Data Analytics",
+                "competency_id": "C039",
+                "competency_name": "Event Management",
                 "current_level": 3.0,
                 "required_level": 4.0,
-                "importance": 2.0,
+                "importance": 5.0,
                 "gap": 1.0,
-                "priority_label": "Prioritas Normal (Gap 1)",
-                "notes": "Penyempurnaan analisis statistik dan eksperimen data."
+                "priority_label": "Mutlak (Essensial · Gap 1)",
+                "notes": "Penyempurnaan manajemen agenda resmi dan acara eksternal organisasi (target 4)."
             }
         ]
     },
     {
         "id": "user_3",
         "name": "User 3",
-        "current_role": "Pratama Data Scientist",
-        "target_role": "Pratama Data Scientist (Pengembangan Lanjutan)",
+        "current_role": "Kepala Bagian Rumah Tangga Corporate University",
+        "target_role": "Standar Kepala Bagian Rumah Tangga Corpu (Pengayaan)",
         "scenario_type": "zero_gap",
-        "scenario_badge": "0 Gap · Upskilling & Pengayaan",
-        "scenario_title": "Tidak Ada Gap (Pengayaan / Upskilling)",
-        "top_gap_summary": "Seluruh standar kompetensi terpenuhi (Gap 0) — Program Aktif: Upskilling Lanjutan (Evaluasi Model Machine Learning & MLOps).",
-        "narrative": "Pratama Data Scientist telah memenuhi semua standar kompetensi jabatannya (Gap = 0). Sistem tidak memilih buku secara acak, melainkan memberikan rekomendasi terarah untuk pengayaan topik lanjutan: Evaluasi Model Machine Learning dan MLOps & Arsitektur AI Lanjutan.",
+        "scenario_badge": "0 Gap · Upskilling Corpu",
+        "scenario_title": "Tidak Ada Gap (Pengayaan / Upskilling Jabatan)",
+        "top_gap_summary": "Seluruh kompetensi Kepala Bagian Rumah Tangga Corporate University terpenuhi (Gap 0) — Program Aktif: Upskilling Financial Accounting, Procurement & Inventory Management.",
+        "narrative": "Kepala Bagian Rumah Tangga Corporate University telah memenuhi seluruh standar kompetensi jabatannya (Financial Accounting, Procurement, Inventory Management masing-masing level 3/3, Gap = 0). Sistem merekomendasikan bacaan pengayaan lanjutan sesuai bidang tugasnya.",
         "assessments": [
             {
-                "competency_id": "C066",
-                "competency_name": "Data Analytics",
-                "current_level": 4.0,
-                "required_level": 4.0,
+                "competency_id": "C034",
+                "competency_name": "Financial Accounting",
+                "current_level": 3.0,
+                "required_level": 3.0,
                 "importance": 4.0,
                 "gap": 0.0,
                 "priority_label": "Standar Terpenuhi (Gap 0)",
-                "notes": "Standar terpenuhi secara mandiri pada tugas kompleks dan proyek strategis."
+                "notes": "Pelaporan dan pengendalian akuntansi operasional unit telah sesuai target level 3."
             },
             {
-                "competency_id": "C057",
-                "competency_name": "Machine Learning (IT Software Dev)",
-                "current_level": 4.0,
-                "required_level": 4.0,
+                "competency_id": "C053",
+                "competency_name": "Procurement",
+                "current_level": 3.0,
+                "required_level": 3.0,
                 "importance": 4.0,
                 "gap": 0.0,
                 "priority_label": "Standar Terpenuhi (Gap 0)",
-                "notes": "Standar terpenuhi dalam rekayasa sistem pembelajaran mesin."
+                "notes": "Pengelolaan proses pengadaan barang dan jasa Corporate University telah terpenuhi."
             },
             {
-                "competency_id": "C023",
-                "competency_name": "Risk Management",
-                "current_level": 4.0,
-                "required_level": 4.0,
-                "importance": 3.0,
+                "competency_id": "C054",
+                "competency_name": "Inventory Management",
+                "current_level": 3.0,
+                "required_level": 3.0,
+                "importance": 4.0,
                 "gap": 0.0,
                 "priority_label": "Standar Terpenuhi (Gap 0)",
-                "notes": "Standar tata kelola risiko terpenuhi sesuai standar organisasi."
+                "notes": "Tata kelola inventaris dan sarana prasarana Corporate University telah memenuhi target."
             }
         ],
         "upskilling_tracks": [
             {
-                "competency_id": "ML_EVAL",
-                "competency_name": "Evaluasi Model Machine Learning",
-                "topic": "Evaluasi Model & Diagnostic Metrics",
-                "description": "Pengujian keandalan model, validasi silang (cross-validation), metrik diagnostik ROC-AUC, penanganan overfitting, dan validasi empiris performa model ML."
+                "competency_id": "C034",
+                "competency_name": "Financial Accounting",
+                "topic": "Akuntansi Manajerial & Pengendalian Biaya Lanjutan",
+                "description": "Pendalaman tata kelola laporan keuangan, audit biaya operasional, dan akuntabilitas anggaran unit."
             },
             {
-                "competency_id": "MLOPS",
-                "competency_name": "MLOps & Arsitektur AI Lanjutan",
-                "topic": "MLOps & Arsitektur Sistem AI Lanjutan",
-                "description": "Deployment model ke produksi, continuous training pipelines, model monitoring, skalabilitas arsitektur sistem AI, dan automated CI/CD for ML."
+                "competency_id": "C053",
+                "competency_name": "Procurement",
+                "topic": "Strategi Pengadaan & Manajemen Rantai Pasok",
+                "description": "Pengayaan strategi negosiasi vendor, efisiensi sourcing, dan kepatuhan pengadaan."
+            },
+            {
+                "competency_id": "C054",
+                "competency_name": "Inventory Management",
+                "topic": "Optimalisasi Inventaris & Manajemen Aset",
+                "description": "Pendalaman kontrol stok, efisiensi penyimpanan, dan siklus aset fasilitas pembelajaran."
             }
         ]
     },
     {
         "id": "user_4",
         "name": "User 4",
-        "current_role": "Junior Data Scientist",
-        "target_role": "Pratama Data Scientist",
+        "current_role": "Data Scientist Specialist Pratama",
+        "target_role": "Standar Data Scientist Specialist Pratama (BPJS Kesehatan)",
         "scenario_type": "single_gap",
         "scenario_badge": "1 Gap · Fokus Data Management",
         "scenario_title": "Satu Competency Gap: Fondasi Data Management",
-        "top_gap_summary": "Kesenjangan Utama: Data Management (Gap 3) — Seluruh kompetensi lain telah terpenuhi (Gap 0); sistem merekomendasikan bahan bacaan terstruktur untuk mulai mempelajari tata kelola data.",
-        "narrative": "Junior Data Scientist ingin naik ke Pratama Data Scientist. Semua standar kompetensi dalam profil jabatannya sudah dikuasai dengan baik (Data Analytics dan Machine Learning bernilai 4 dari target 4, Gap = 0), kecuali Data Management yang bernilai 1 dari target 4 (Gap = 3). Mentor ingin melihat buku apa yang sistem pilih untuk membantu karyawan ini mulai belajar Data Management dari dasar.",
+        "top_gap_summary": "Kesenjangan Utama: Data Management (Gap 3) — Seluruh kompetensi Data Science lainnya terpenuhi (Gap 0); sistem merekomendasikan bacaan terstruktur untuk tata kelola data.",
+        "narrative": "Data Scientist Specialist Pratama telah memenuhi target Database Design and Development (3/3), Data Analytics (3/3), dan Data Visualization (2/2), namun Data Management masih bernilai 0 dari target 3 (Gap = 3). Sistem memilihkan buku terbaik untuk mulai menguasai Data Management.",
         "assessments": [
             {
                 "competency_id": "C065",
                 "competency_name": "Data Management",
-                "current_level": 1.0,
-                "required_level": 4.0,
-                "importance": 5.0,
+                "current_level": 0.0,
+                "required_level": 3.0,
+                "importance": 4.0,
                 "gap": 3.0,
-                "priority_label": "Prioritas Utama (Mulai Belajar)",
-                "notes": "Memerlukan pemahaman komprehensif mulai dari konsep data governance, master data, hingga manajemen basis data terintegrasi."
+                "priority_label": "Penting (Very Important · Gap 3)",
+                "notes": "Memerlukan pemahaman komprehensif mulai dari data governance, master data, hingga arsitektur pengelolaan data."
+            },
+            {
+                "competency_id": "C056",
+                "competency_name": "Database Design and Development",
+                "current_level": 3.0,
+                "required_level": 3.0,
+                "importance": 4.0,
+                "gap": 0.0,
+                "priority_label": "Sudah Terpenuhi (Gap 0)",
+                "notes": "Perancangan dan pengembangan basis data telah memenuhi standar Pratama (level 3)."
             },
             {
                 "competency_id": "C066",
                 "competency_name": "Data Analytics",
-                "current_level": 4.0,
-                "required_level": 4.0,
+                "current_level": 3.0,
+                "required_level": 3.0,
                 "importance": 4.0,
                 "gap": 0.0,
-                "priority_label": "Standar Terpenuhi (Gap 0)",
-                "notes": "Penguasaan teknik analisis data dan pemodelan statistik telah memenuhi standar mandiri."
+                "priority_label": "Sudah Terpenuhi (Gap 0)",
+                "notes": "Penguasaan analisis data statistik dan pemodelan telah memenuhi standar Pratama (level 3)."
             },
             {
-                "competency_id": "C057",
-                "competency_name": "Machine Learning (IT Software Dev)",
-                "current_level": 4.0,
-                "required_level": 4.0,
-                "importance": 4.0,
+                "competency_id": "C067",
+                "competency_name": "Data Visualization",
+                "current_level": 2.0,
+                "required_level": 2.0,
+                "importance": 3.0,
                 "gap": 0.0,
-                "priority_label": "Standar Terpenuhi (Gap 0)",
-                "notes": "Kemampuan implementasi model pembelajaran mesin telah memenuhi standar jabatan."
+                "priority_label": "Sudah Terpenuhi (Gap 0)",
+                "notes": "Kemampuan visualisasi data dan pelaporan dashboard telah sesuai standar jabatan (level 2)."
             }
         ]
     }
 ]
 
 def get_simulation_profile(user_id: str) -> dict[str, Any] | None:
-    """Mengambil satu profil simulasi berdasarkan id."""
+    """Mengambil satu profil simulasi berdasarkan id (demo preset atau akun terdaftar)."""
     for p in SIMULATION_PROFILES:
         if p["id"] == user_id:
             return p
-    return None
+    return get_registered_simulation_profile(user_id)
 
 def run_simulation_recommendation(
     user_id: str,
@@ -323,6 +360,7 @@ def run_simulation_recommendation(
 
         selected_books = [{**b, "rank": idx} for idx, b in enumerate(all_books[:top_k], 1)]
 
+        track_names = ", ".join(t["competency_name"] for t in upskilling_tracks) if upskilling_tracks else "Kompetensi Terkait"
         return {
             "status": "success",
             "profile": profile,
@@ -343,5 +381,5 @@ def run_simulation_recommendation(
                 for a in profile["assessments"]
             ],
             "books": selected_books,
-            "summary_note": "Semua standar kompetensi telah terpenuhi (Gap = 0). Menampilkan rekomendasi upskilling materi lanjutan Evaluasi Model Machine Learning & MLOps."
+            "summary_note": f"Semua standar kompetensi telah terpenuhi (Gap = 0). Menampilkan rekomendasi upskilling materi lanjutan {track_names}."
         }

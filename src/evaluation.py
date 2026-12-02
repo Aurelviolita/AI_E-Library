@@ -5,7 +5,6 @@ dengan graded relevance (0 = Tidak Relevan, 1 = Marjinal, 2 = Relevan, 3 = Sanga
 pada 30 buku uji representatif (bilingual Indonesia-Inggris, multi-domain).
 """
 from __future__ import annotations
-import time
 from pathlib import Path
 import numpy as np
 import pandas as pd

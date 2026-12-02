@@ -5,14 +5,12 @@ JANGAN menamai kandidat sebagai best_model tanpa validasi relevansi independen.
 from pathlib import Path
 import json
 import platform
-import time
 import joblib
 import pandas as pd
 import numpy as np
 import sklearn
 from scipy import sparse
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 from .recommender import normalize_text
 
 

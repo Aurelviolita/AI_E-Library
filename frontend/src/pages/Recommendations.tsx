@@ -170,6 +170,7 @@ export function Recommendations({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [query, setQuery] = useState("");
   const [validation, setValidation] = useState(false);
+  const [showPlanner, setShowPlanner] = useState(false);
 
   useEffect(() => {
     if (!request) return;
@@ -203,14 +204,31 @@ export function Recommendations({
   );
   return (
     <>
-      <Heading eyebrow="TEMUKAN PERSPEKTIF BARU" title="Rekomendasi Buku">
-        Mulai dari kompetensi yang ingin Anda kembangkan. Temukan hingga lima bacaan yang relevan.
-      </Heading>
-      <GapPlanner competencies={competencies} />
-      <form className="recommend-form paper" onSubmit={(event) => { event.preventDefault(); run(); }}>
-        <div className="panel-top">
-          <span className="step-label">01 / TENTUKAN KOMPETENSI</span>
+      <div className="stitch-rec-page-head">
+        <Heading eyebrow="KURASI PUSTAKA • BPJS KESEHATAN" title="Rekomendasi Buku Kompetensi">
+          Mulai dari kompetensi yang ingin Anda kembangkan. Temukan hingga sepuluh bacaan relevan.
+        </Heading>
+        <div className="stitch-rec-head-badges">
+          <span className="stitch-auto-pill">
+            <Sparkles size={13} /> Diperbarui otomatis berdasarkan profil kompetensi
+          </span>
+          <button
+            type="button"
+            className="gap-filter-pill"
+            onClick={() => setShowPlanner((v) => !v)}
+          >
+            {showPlanner ? "Tutup Perencana Gap" : "+ Perencana Multi-Gap"}
+          </button>
         </div>
+      </div>
+
+      {showPlanner && (
+        <div style={{ marginBottom: 16 }}>
+          <GapPlanner competencies={competencies} />
+        </div>
+      )}
+
+      <form className="recommend-form paper" onSubmit={(event) => { event.preventDefault(); run(); }}>
         <div className="recommend-controls">
           <div>
             <CompetencyCombobox
@@ -277,7 +295,7 @@ export function Recommendations({
             <div className="eyebrow">02 / PILIH BACAAN</div>
             <h2>
               {status === "ready"
-                ? `${result.length ? `Top ${Math.min(5, result.length)}` : "Hasil"} rekomendasi`
+                ? `${result.length ? `Top ${Math.min(10, result.length)}` : "Hasil"} rekomendasi`
                 : "Rak rekomendasi Anda"}
             </h2>
             <p>
@@ -316,28 +334,37 @@ export function Recommendations({
           </div>
         ) : filtered.length ? (
           <div className="ranked-books">
-            {filtered.slice(0, 5).map(({ book, rank }) => (
-              <article className="ranked-book" key={book.id}>
-                <span className="rank-number">{String(rank).padStart(2, "0")}</span>
-                <button
-                  className="rank-cover"
-                  onClick={() => open(book)}
-                  aria-label={`Lihat detail ${book.title}`}
-                >
-                  <Cover book={book} />
-                </button>
-                <div className="rank-content">
-                  <span className="book-category">{book.category}</span>
-                  <h3>{book.title}</h3>
-                  <p>
-                    {book.author} <span>·</span> {book.year}
-                  </p>
-                </div>
-                <button className="text-link" onClick={() => open(book)}>
-                  Lihat detail <ArrowUpRight size={16} />
-                </button>
-              </article>
-            ))}
+            {filtered.slice(0, 10).map(({ book, rank }) => {
+              const pct =
+                book.score !== undefined
+                  ? (book.score <= 1 ? book.score * 100 : book.score).toFixed(1)
+                  : null;
+              return (
+                <article className="ranked-book" key={book.id}>
+                  <span className="rank-number">{String(rank).padStart(2, "0")}</span>
+                  <button
+                    className="rank-cover"
+                    onClick={() => open(book)}
+                    aria-label={`Lihat detail ${book.title}`}
+                  >
+                    <Cover book={book} />
+                  </button>
+                  <div className="rank-content">
+                    <span className="book-category">{book.category}</span>
+                    <h3>{book.title}</h3>
+                    <p>
+                      {book.author} <span>·</span> {book.year}
+                    </p>
+                  </div>
+                  <div className="ranked-book-actions">
+                    {pct && <span className="ranked-score-pill">{pct}% Cocok</span>}
+                    <button className="text-link" onClick={() => open(book)}>
+                      Lihat detail <ArrowUpRight size={16} />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <Empty title="Belum ada buku yang cocok">

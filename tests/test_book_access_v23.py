@@ -18,7 +18,7 @@ class BookAccessV23Tests(unittest.TestCase):
             data = self.client.get('/api/v1/catalog/BK00001/access').json()
         self.assertEqual(data['verification'], 'metadata_unavailable')
         self.assertIsNone(data['preview_url'])
-        self.assertTrue(data['source_url'])
+        self.assertTrue(data['source_url']) 
 
     def test_access_preview_only_if_confirmed(self):
         with patch.object(api, 'google_books_access', return_value={

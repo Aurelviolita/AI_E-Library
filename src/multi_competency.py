@@ -65,7 +65,6 @@ def multilabel_scores(df:pd.DataFrame, judged:pd.DataFrame, book_ids:list[str], 
     """P@K dan NDCG@K dari label INDEPENDEN pada semua 67 pasangan per buku.
     Jika label berasal dari LLM, hasil ini adalah evaluasi proxy LLM, BUKAN akurasi pakar.
     """
-    from sklearn.metrics import ndcg_score
     truth=judged.set_index(['book_id','competency_id'])['relevance_grade_0_3']
     p_list=[]; ndcg_list=[]; match_at_k=[]
     for bid in book_ids:

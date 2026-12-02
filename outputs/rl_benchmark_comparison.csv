@@ -1,0 +1,5 @@
+﻿algorithm,is_rl,rounds,cumulative_reward,average_reward,final_20_avg_reward,cumulative_pseudo_regret,avg_step_latency_ms,total_time_ms
+linucb,True,60,37.3655,0.6228,0.6299,1.6474,0.1768,10.61
+thompson_sampling,True,60,36.1468,0.6024,0.5979,2.8661,0.4067,24.4
+baseline_bge_m3,False,60,35.7152,0.5953,0.5927,3.2976,0.0448,2.69
+neural_bandit,True,60,35.0317,0.5839,0.5855,3.9812,0.5738,34.43

@@ -36,8 +36,8 @@ def generate_all_figures(
 
         m_ndcg = ax.bar(x - 1.5 * width, df_eval["ndcg@5"], width, label="NDCG@5", color="#1f77b4")
         m_p1 = ax.bar(x - 0.5 * width, df_eval["precision@1"], width, label="Precision@1", color="#2ca02c")
-        m_p5 = ax.bar(x + 0.5 * width, df_eval["precision@5"], width, label="Precision@5", color="#ff7f0e")
-        m_map = ax.bar(x + 1.5 * width, df_eval["map@5"], width, label="MAP@5", color="#9467bd")
+        ax.bar(x + 0.5 * width, df_eval["precision@5"], width, label="Precision@5", color="#ff7f0e")
+        ax.bar(x + 1.5 * width, df_eval["map@5"], width, label="MAP@5", color="#9467bd")
 
         ax.set_title("Perbandingan Metrik Relevansi Multi-Label pada Ground Truth Independen", fontsize=13, fontweight="bold", pad=12)
         ax.set_ylabel("Nilai Metrik (0.0 - 1.0)", fontsize=11)

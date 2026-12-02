@@ -1,4 +1,4 @@
-export type Page = "dashboard" | "recommendations" | "mapping" | "catalog" | "settings";
+export type Page = "admin" | "dashboard" | "recommendations" | "mapping" | "catalog" | "profile" | "settings";
 export type Book = {
   id: string;
   title: string;

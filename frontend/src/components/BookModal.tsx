@@ -1,7 +1,6 @@
 import { BookOpenText, ChevronDown, ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getBookAccess, getBookDetail, type BookAccess } from "../api";
-import { similarityDescription, similarityFormat } from "../data/similarity";
 import type { Book } from "../types";
 import { Cover } from "./Cover";
 
@@ -91,10 +90,10 @@ export function BookModal({ book, onClose: close }: { book: Book; onClose: () =>
           {score !== undefined && (
             <div className="similarity">
               <div>
-                <span>Skor kemiripan</span>
-                <strong>{similarityFormat.format(score)}</strong>
+                <span>Tingkat kecocokan</span>
+                <strong>{score <= 1 ? `${(score * 100).toFixed(1)}%` : `${score.toFixed(1)}%`}</strong>
               </div>
-              <p>{similarityDescription}</p>
+              <p>Persentase kecocokan antara topik buku dengan kompetensi yang sedang Anda pelajari.</p>
             </div>
           )}
           <section>

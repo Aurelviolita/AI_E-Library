@@ -102,7 +102,7 @@ def menu():
                 print(f"   • Rank {h['rank']}: [{h['competency_id']}] {h['competency_name']} (Skor: {h['score']:.4f})")
                 
             # Demo 2
-            print(f"\n👤 Contoh 2 (Pegawai Gap C023 - Risk Management):")
+            print("\n👤 Contoh 2 (Pegawai Gap C023 - Risk Management):")
             b_demo = model.recommend_books_for_competency("C023", top_k=2)
             for b in b_demo:
                 print(f"   • Rank {b['rank']}: \"{b['judul']}\" (Skor: {b['score']:.4f})")
