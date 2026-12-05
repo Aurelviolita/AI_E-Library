@@ -8693,3 +8693,70 @@ summary {
     text-align: center;
   }
 }
+
+
+/* ==========================================================================
+   UNIVERSAL MOBILE GRID & CONTAINER CONTAINMENT (ALL PAGES @ 360px+)
+   ========================================================================== */
+.main-shell,
+.page-content,
+.paper,
+.profile-shell,
+.admin-shell,
+.profile-grid-2 > *,
+.admin-charts-row-wide > *,
+.mapping-workspace > *,
+.settings-layout > *,
+.recommend-controls > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.table-responsive,
+.admin-table-wrap,
+.linechart-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+@media (max-width: 768px) {
+  .profile-kpis-mini {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .profile-grid-2,
+  .admin-charts-row-wide,
+  .mapping-workspace,
+  .settings-layout,
+  .recommend-controls,
+  .career-selector-grid,
+  .career-books-grid,
+  .simulation-books-grid.grid-3x2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-hero-card {
+    padding: 18px 16px;
+    gap: 16px;
+  }
+
+  .profile-role-line {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
