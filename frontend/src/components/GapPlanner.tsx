@@ -341,13 +341,15 @@ export function GapPlanner({
             <span className="step-label">SINKRON DENGAN DASHBOARD UTAMA</span>
             <h2>{headerTitle}</h2>
           </div>
-          <div className="career-current-pill">
-            <Briefcase size={15} aria-hidden="true" />
-            <div>
-              <span>Jabatan Saat Ini</span>
-              <strong>{simResult?.profile?.current_role || session.current_role}</strong>
+          {roadmap.length === 0 && (
+            <div className="career-current-pill">
+              <Briefcase size={15} aria-hidden="true" />
+              <div>
+                <span>Jabatan Saat Ini</span>
+                <strong>{simResult?.profile?.current_role || session.current_role}</strong>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* User 1: 1-Step Roadmap */}

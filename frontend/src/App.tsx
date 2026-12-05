@@ -149,6 +149,7 @@ export default function App() {
     setSession(null);
     setCrossTargetRoleId("");
     setPage("dashboard");
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   if (!session) {
@@ -158,6 +159,7 @@ export default function App() {
           setCrossTargetRoleId(resolveInitialTargetRoleId(newSession));
           setSession(newSession);
           setPage(newSession.role === "admin" ? "admin" : "dashboard");
+          window.scrollTo({ top: 0, behavior: "instant" });
         }}
       />
     );

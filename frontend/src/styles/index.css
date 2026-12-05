@@ -7973,3 +7973,605 @@ body:has(.mobile-dialog[open]) { overflow: hidden; }
     width: 100%;
   }
 }
+
+
+/* ==========================================================================
+   MOBILE RESPONSIVE REFLOW & SMOOTH GPU MOTION POLISH
+   ========================================================================== */
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+a,
+select,
+input,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.page-content {
+  animation: page-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth button & pill tactile feedback */
+.btn,
+.gap-filter-pill,
+.toggle-btn,
+.nav-item,
+.stitch-table-toggle,
+.topbar-icon-btn,
+.topbar-session-badge.is-clickable {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.18s ease;
+}
+
+.btn:active,
+.gap-filter-pill:active,
+.toggle-btn:active,
+.nav-item:active,
+.stitch-table-toggle:active {
+  transform: scale(0.975);
+}
+
+.stitch-book-card,
+.career-book-card {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    border-color 0.18s ease;
+}
+
+/* Smooth mobile navigation drawer animation */
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(-100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-slide-up {
+  from {
+    transform: translateY(36px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.mobile-dialog {
+  overscroll-behavior: contain;
+}
+
+.mobile-dialog[open] {
+  animation: drawer-slide-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mobile-dialog[open]::backdrop {
+  animation: backdrop-fade-in 0.2s ease both;
+}
+
+.mobile-sidebar {
+  padding: 24px 18px 24px;
+  overscroll-behavior: contain;
+}
+
+.mobile-close {
+  top: 22px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+.book-dialog {
+  overscroll-behavior: contain;
+}
+
+.book-dialog[open] {
+  animation: dialog-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.book-dialog[open]::backdrop {
+  animation: backdrop-fade-in 0.2s ease both;
+}
+
+/* Prevent cover badge overlap on horizontal career book cards */
+.career-book-cover-wrap .career-match-pill {
+  top: 6px;
+  bottom: auto;
+  left: 6px;
+  transform: none;
+  font-size: 9.5px;
+  padding: 2px 6px;
+}
+
+/* Ellipsis safety on cross-role dropdown */
+.cross-role-inline-select select {
+  padding-right: 34px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Tablet / intermediate width polish (641px - 960px) */
+@media (max-width: 960px) {
+  .simulation-books-grid.grid-3x2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+/* Centered vertical roadmap connector below 900px */
+@media (max-width: 900px) {
+  .roadmap-connector {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    margin: 2px auto;
+  }
+
+  .roadmap-connector svg {
+    transform: rotate(90deg);
+  }
+}
+
+/* Login mobile-first above-the-fold reflow */
+@media (max-width: 768px) {
+  .login-screen {
+    padding: 12px 12px 24px;
+    align-items: flex-start;
+  }
+
+  .login-shell.login-split-shell {
+    border-radius: 16px;
+  }
+
+  .login-aside {
+    padding: 18px 20px 16px;
+    gap: 8px;
+  }
+
+  .login-aside .login-tagline,
+  .login-aside .login-aside-section,
+  .login-aside .login-aside-footer {
+    display: none;
+  }
+
+  .login-brand {
+    gap: 12px;
+  }
+
+  .login-brand h1 {
+    font-size: 22px;
+  }
+
+  .login-form-panel {
+    padding: 20px 18px 24px;
+  }
+
+  .login-form-panel input,
+  .login-form-panel select {
+    font-size: 16px;
+    min-height: 46px;
+  }
+
+  .login-tab {
+    min-height: 44px;
+  }
+
+  .login-submit {
+    min-height: 48px;
+  }
+
+  .login-inline-link,
+  .login-bottom-note button {
+    min-height: 40px;
+    padding: 6px 4px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .cross-role-inline-select select {
+    min-height: 44px;
+    font-size: 15px;
+    width: 100%;
+    max-width: none;
+  }
+}
+
+/* Mobile phone composition (<= 700px) */
+@media (max-width: 700px) {
+  /* Crisp sticky frosted topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: auto;
+    min-height: 58px;
+    padding: 8px 14px;
+    background: rgba(249, 248, 243, 0.94);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(15, 79, 74, 0.08);
+    gap: 8px;
+  }
+
+  .mobile-menu.icon-button {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+
+  .topbar-icon-btn {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+
+  .topbar-session-area {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .topbar-session-badge {
+    min-width: 0;
+    max-width: calc(100% - 48px);
+    padding: 5px 10px 5px 6px;
+    gap: 8px;
+    min-height: 42px;
+  }
+
+  .topbar-user-info {
+    min-width: 0;
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .topbar-user-name,
+  .topbar-user-role {
+    display: block;
+    max-width: 165px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+  }
+
+  .topbar-user-name {
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  .topbar-user-role {
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+
+  /* Compact editorial Hero on mobile (brings competencies above/near fold) */
+  .hero {
+    padding: 22px 20px 22px;
+    border-radius: 14px;
+    gap: 0;
+  }
+
+  .hero-library {
+    display: none;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(26px, 7.6vw, 34px);
+    line-height: 1.12;
+    margin-top: 10px;
+  }
+
+  .hero-copy > p {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    max-width: none;
+  }
+
+  .hero-copy .btn {
+    margin-top: 16px;
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 13px;
+  }
+
+  .hero-footnote {
+    display: none;
+  }
+
+  /* Tighter page content rhythm */
+  main {
+    padding: 16px 14px 24px;
+  }
+
+  .simulation-section {
+    margin: 20px 0 32px;
+  }
+
+  .stitch-summary-title h2 {
+    font-size: clamp(19px, 5.4vw, 24px);
+    line-height: 1.25;
+  }
+
+  .skill-status-pill,
+  .stitch-table-toggle,
+  .gap-filter-pill {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .career-scenario-panel {
+    padding: 14px 14px;
+    gap: 10px;
+    border-radius: 12px;
+  }
+
+  .career-roadmap-node {
+    padding: 10px 12px;
+    gap: 3px;
+  }
+
+  .career-roadmap-node strong {
+    font-size: 13px;
+  }
+
+  /* Full-width balanced segmented toggle on mobile */
+  .stitch-rec-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .stitch-mode-pills {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px;
+  }
+
+  .stitch-mode-pills .toggle-btn {
+    justify-content: center;
+    min-height: 40px;
+    font-size: 12.5px;
+    padding: 8px 10px;
+  }
+
+  /* Compact horizontal book cards on phones (fits 3-4 cards per screen) */
+  .simulation-books-grid.grid-3x2 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .stitch-book-card {
+    display: grid;
+    grid-template-columns: 98px minmax(0, 1fr);
+    align-items: stretch;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .stitch-book-stage.book-visual {
+    padding: 10px 8px;
+    min-height: 138px;
+    height: 100%;
+    border-bottom: none;
+    border-right: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stitch-book-stage .book-cover {
+    width: 76px;
+    min-height: 108px;
+  }
+
+  .stitch-book-stage .sim-score-pill.badge-percent {
+    top: 6px;
+    right: auto;
+    left: 6px;
+    font-size: 9.5px;
+    padding: 2px 6px;
+  }
+
+  .stitch-book-stage .cover-hover {
+    display: none;
+  }
+
+  .stitch-book-body {
+    padding: 11px 12px;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .stitch-book-body .sim-book-title {
+    font-size: 14px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .stitch-book-body .sim-book-author {
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stitch-book-footer {
+    padding-top: 6px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .sim-rating-label {
+    display: none;
+  }
+
+  .sim-stars {
+    gap: 1px;
+  }
+
+  .sim-star-btn {
+    min-width: 26px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 2px;
+  }
+
+  .stitch-book-footer .btn-xs {
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+  }
+
+  /* Clean mobile Rekomendasi cards without nested claustrophobia */
+  .career-planner {
+    padding: 14px;
+    gap: 14px;
+  }
+
+  .career-books-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .career-open-btn {
+    min-height: 36px;
+    padding: 4px 0;
+  }
+
+  .examples button {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  /* BookModal as smooth native-like bottom sheet with sticky close button */
+  .book-dialog {
+    margin: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 20px 20px 0 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .book-dialog[open] {
+    animation: sheet-slide-up 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .detail-shell {
+    grid-template-columns: 1fr;
+    max-height: 92dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+  }
+
+  .detail-close.icon-button {
+    position: sticky;
+    top: 12px;
+    margin-left: auto;
+    margin-right: 12px;
+    margin-bottom: -44px;
+    z-index: 30;
+    width: 44px;
+    height: 44px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(15, 79, 74, 0.14);
+    box-shadow: 0 4px 14px rgba(13, 52, 49, 0.16);
+  }
+
+  .detail-art {
+    padding: 20px 20px 14px;
+    gap: 8px;
+  }
+
+  .detail-art .book-cover {
+    width: 112px;
+    min-height: 158px;
+  }
+
+  .detail-content {
+    padding: 18px 18px 28px;
+  }
+
+  .detail-content h2 {
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .access-buttons {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .access-buttons .btn,
+  .access-buttons a {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    border-radius: 10px;
+  }
+
+  .access-buttons a.text-link {
+    border: 1px solid var(--line);
+    background: #fbfaf6;
+    padding: 10px 14px;
+  }
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .page-content,
+  .mobile-dialog[open],
+  .mobile-dialog[open]::backdrop,
+  .book-dialog[open],
+  .book-dialog[open]::backdrop {
+    animation: none !important;
+  }
+  .btn:active,
+  .gap-filter-pill:active,
+  .toggle-btn:active,
+  .nav-item:active {
+    transform: none !important;
+  }
+}
