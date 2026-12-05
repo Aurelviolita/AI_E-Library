@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { IS_STATIC_MODE } from "../api";
 import type { Book } from "../types";
 
 const palettes = [
@@ -29,7 +30,7 @@ export function Cover({ book, className = "", variant }: { book: Book; className
     return () => observer.disconnect();
   }, [book.id]);
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || IS_STATIC_MODE) return;
     const controller = new AbortController();
     fetch(`/api/v1/catalog/${encodeURIComponent(book.id)}/cover`, { signal: controller.signal })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("cover unavailable")))

@@ -1,5 +1,28 @@
 import type { Book } from "./types";
 import { catalogGroups, type CatalogGroup } from "./data/categories";
+import {
+  staticDeleteRegisteredUser,
+  staticGetAdminOverview,
+  staticGetBookAccess,
+  staticGetBookDetail,
+  staticGetCompetencies,
+  staticGetHealth,
+  staticGetJobRoles,
+  staticGetRecommendations,
+  staticGetSimulationProfiles,
+  staticGetSimulationRecommendation,
+  staticLogin,
+  staticMapBook,
+  staticMatchJobRoles,
+  staticPersonalizedLearning,
+  staticRateBookRL,
+  staticRegister,
+  staticResetRL,
+  staticRunRLBenchmark,
+  staticSearchCatalog,
+} from "./staticEngine";
+
+export const IS_STATIC_MODE = import.meta.env.VITE_STATIC_MODE === "true";
 
 export type Competency = { competency_id: string; competency_name: string };
 
@@ -49,14 +72,17 @@ function post<T>(endpoint: string, payload: object, signal?: AbortSignal) {
 }
 
 export function getCompetencies(signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticGetCompetencies();
   return request<{ competencies: Competency[] }>("/api/v1/competencies", { signal });
 }
 
 export function getHealth(signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticGetHealth();
   return request<Health>("/health", { signal, cache: "no-store" });
 }
 
 export function getRecommendations(competencyId: string, category: CatalogGroup | "", signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticGetRecommendations(competencyId, category);
   return post<RecommendationsResult>("recommend-books", {
     competency_id: competencyId,
     top_k: 20,
@@ -65,6 +91,7 @@ export function getRecommendations(competencyId: string, category: CatalogGroup 
 }
 
 export function mapBook(title: string, abstract: string, signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticMapBook(title, abstract);
   return post<{ query_title: string; recommendations: (Competency & { score: number; model: string; is_fallback: boolean })[] }>(
     "recommend-competencies",
     { title, abstract, top_k: 5 },
@@ -73,10 +100,12 @@ export function mapBook(title: string, abstract: string, signal?: AbortSignal) {
 }
 
 export function getBookDetail(id: string, signal: AbortSignal) {
+  if (IS_STATIC_MODE) return staticGetBookDetail(id);
   return request<{ book_id: string; abstrak: string; source_url?: string | null }>(`/api/v1/catalog/${encodeURIComponent(id)}`, { signal });
 }
 
 export function searchCatalog(term: string, category: CatalogGroup | "Semua", offset: number, sort: CatalogSort, signal: AbortSignal) {
+  if (IS_STATIC_MODE) return staticSearchCatalog(term, category, offset, sort, catalogPageSize);
   const params = new URLSearchParams({ q: term, limit: String(catalogPageSize), offset: String(offset), sort });
   if (category !== "Semua") {
     for (const value of catalogGroups[category]) params.append("category", value);
@@ -109,7 +138,26 @@ export function findCompetency(competencies: Competency[], query: string) {
 
 export type BookAccess = { book_id: string; source_url: string | null; preview_url: string | null; web_reader_url: string | null; viewability: string; is_full_readable: boolean; verification: string };
 export function getBookAccess(id: string, signal: AbortSignal) {
+  if (IS_STATIC_MODE) return staticGetBookAccess(id);
   return request<BookAccess>(`/api/v1/catalog/${encodeURIComponent(id)}/access`, { signal });
+}
+
+export function getPersonalizedLearning(
+  payload: {
+    assessment_source: "simulasi" | "hasil_asesmen_resmi";
+    assessments: { competency_id: string; current_level: number; required_level: number; importance: number }[];
+    scale_max: number;
+    top_k: number;
+    retrieval_mode: "dense" | "hybrid";
+  },
+  signal?: AbortSignal,
+) {
+  if (IS_STATIC_MODE) return staticPersonalizedLearning(payload);
+  return post<{
+    gap_count: number;
+    gaps: { competency_id: string; competency_name: string; gap: number; priority: number }[];
+    books: SimulationBook[];
+  }>("personalized-learning", payload, signal);
 }
 
 export type SimulationAssessment = {
@@ -123,18 +171,46 @@ export type SimulationAssessment = {
   notes?: string;
 };
 
+export type CareerMode = "single_step" | "full_roadmap" | "enrichment" | "cross_role";
+
+export type CareerRoadmapStep = {
+  step: number;
+  role_id: string;
+  jabatan: string;
+  pangkat: string;
+  level_summary: string;
+  connector_label?: string;
+  is_current: boolean;
+  is_target: boolean;
+};
+
 export type SimulationProfile = {
   id: string;
   name: string;
+  job_role_id?: string;
   current_role: string;
   target_role: string;
+  target_role_id?: string;
+  default_target_role_id?: string;
+  suggested_target_role_ids?: string[];
   scenario_type: "single_gap" | "multi_gap" | "zero_gap";
+  career_mode?: CareerMode;
+  focus_gap_level?: number | null;
   scenario_badge: string;
   scenario_title: string;
   narrative: string;
   top_gap_summary?: string;
+  recommendation_focus_note?: string;
+  career_roadmap?: CareerRoadmapStep[];
   assessments: SimulationAssessment[];
-  upskilling_tracks?: { competency_id: string; competency_name: string; topic: string; description?: string }[];
+  upskilling_tracks?: {
+    competency_id: string;
+    competency_name: string;
+    group?: string;
+    quota?: number;
+    topic: string;
+    description?: string;
+  }[];
 };
 
 export type SimulationBook = {
@@ -146,6 +222,7 @@ export type SimulationBook = {
   kategori?: string;
   target_competency_id: string;
   target_competency_name: string;
+  enrichment_group?: string;
   topic_label?: string;
   reason: string;
   personalized_score: number;
@@ -167,9 +244,20 @@ export type SimulationResult = {
   status: string;
   profile: SimulationProfile;
   scenario_type: "single_gap" | "multi_gap" | "zero_gap";
+  career_mode?: CareerMode;
   is_upskilling: boolean;
   gap_count: number;
+  focus_gap_level?: number | null;
+  recommendation_focus_note?: string;
   top_gap_summary?: string;
+  target_role_detail?: {
+    role_id: string;
+    jabatan: string;
+    pangkat: string;
+    unit_kerja: string;
+    direktorat: string;
+  };
+  target_assessments?: SimulationAssessment[];
   gaps: {
     competency_id: string;
     competency_name: string;
@@ -184,17 +272,27 @@ export type SimulationResult = {
 };
 
 export function getSimulationProfiles(signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticGetSimulationProfiles();
   return request<{ status: string; profiles: SimulationProfile[] }>("/api/v1/simulation/profiles", { signal });
 }
 
 export function getSimulationRecommendation(
   userId: string,
   mode: "dense" | "hybrid" = "dense",
-  topK: number = 6,
-  signal?: AbortSignal
+  topK: number = 10,
+  signal?: AbortSignal,
+  targetRoleId?: string
 ) {
+  if (IS_STATIC_MODE) return staticGetSimulationRecommendation(userId, mode, topK, targetRoleId);
+  const params = new URLSearchParams({
+    retrieval_mode: mode,
+    top_k: String(topK),
+  });
+  if (targetRoleId) {
+    params.set("target_role_id", targetRoleId);
+  }
   return request<SimulationResult>(
-    `/api/v1/simulation/recommend/${encodeURIComponent(userId)}?retrieval_mode=${mode}&top_k=${topK}`,
+    `/api/v1/simulation/recommend/${encodeURIComponent(userId)}?${params.toString()}`,
     { signal }
   );
 }
@@ -256,6 +354,7 @@ export type JobRoleMatch = {
 };
 
 export function matchJobRolesApi(skillIds: string[], topK: number = 3, signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticMatchJobRoles(skillIds, topK);
   return post<{ status: string; total_matched: number; matches: JobRoleMatch[] }>(
     "job-roles/match",
     { skill_ids: skillIds, top_k: topK },
@@ -279,6 +378,8 @@ export type UserSession = {
   current_role: string;
   target_role: string;
   scenario_type: "single_gap" | "multi_gap" | "zero_gap";
+  career_mode?: CareerMode;
+  default_target_role_id?: string;
   scenario_badge: string;
   top_gap_summary?: string;
   job_role_id?: string;
@@ -396,10 +497,12 @@ export type AdminOverviewResponse = {
 };
 
 export function getAdminOverview(signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticGetAdminOverview();
   return request<AdminOverviewResponse>("/api/v1/admin/overview", { signal, cache: "no-store" });
 }
 
 export function deleteRegisteredUserApi(userId: string, signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticDeleteRegisteredUser(userId);
   return request<{ status: string; deleted_user_id: string }>(
     `/api/v1/admin/users/${encodeURIComponent(userId)}`,
     { method: "DELETE", signal }
@@ -407,6 +510,7 @@ export function deleteRegisteredUserApi(userId: string, signal?: AbortSignal) {
 }
 
 export function runRLBenchmarkApi(nRounds: number = 80, seed: number = 42, signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticRunRLBenchmark();
   return post<AdminOverviewResponse["rl_benchmark"]>(
     "rl/benchmark",
     { n_rounds: nRounds, seed },
@@ -415,6 +519,7 @@ export function runRLBenchmarkApi(nRounds: number = 80, seed: number = 42, signa
 }
 
 export function resetRLApi(signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticResetRL();
   return post<{ status: string; total_feedback_events: number }>("rl/reset", {}, signal);
 }
 
@@ -431,6 +536,7 @@ export function rateBookRLApi(
   },
   signal?: AbortSignal
 ) {
+  if (IS_STATIC_MODE) return staticRateBookRL(payload);
   return post<{
     status: string;
     message: string;
@@ -440,10 +546,12 @@ export function rateBookRLApi(
 }
 
 export function getJobRoles(signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticGetJobRoles();
   return request<{ status: string; total_roles: number; roles: JobRole[] }>("/api/v1/job-roles", { signal });
 }
 
 export function registerApi(payload: RegisterPayload, signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticRegister(payload);
   return post<{ status: string; session_token: string; user: Omit<UserSession, "session_token">; profile: SimulationProfile }>(
     "auth/register",
     payload,
@@ -452,6 +560,7 @@ export function registerApi(payload: RegisterPayload, signal?: AbortSignal) {
 }
 
 export function loginApi(username: string, password: string = "password", signal?: AbortSignal) {
+  if (IS_STATIC_MODE) return staticLogin(username, password);
   return post<{ status: string; session_token: string; user: Omit<UserSession, "session_token"> }>(
     "auth/login",
     { username, password },

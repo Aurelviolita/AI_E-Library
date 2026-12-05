@@ -1,6 +1,6 @@
-import { AlertCircle, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, RefreshCw, Search, Sparkles, X } from "lucide-react";
+import { AlertCircle, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, RefreshCw, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { fromRecommendation, getRecommendations, type Competency, type RecommendationsResult } from "../api";
+import { fromRecommendation, getRecommendations, type Competency, type RecommendationsResult, type UserSession } from "../api";
 import { Cover } from "../components/Cover";
 import { GapPlanner } from "../components/GapPlanner";
 import { GroupFilters } from "../components/GroupFilters";
@@ -154,13 +154,16 @@ type RecommendationRequest = { competency: Competency; group: CatalogGroup | "Se
 type Outcome = { result?: RecommendationsResult; error?: string };
 
 export function Recommendations({
-  open, competencies, initialCompetency, competenciesError, retryCompetencies,
+  session, open, competencies, initialCompetency, competenciesError, retryCompetencies, targetRoleId, onTargetRoleChange,
 }: {
+  session: UserSession;
   open: OpenBook;
   competencies: Competency[];
   initialCompetency: Competency | null;
   competenciesError: boolean;
   retryCompetencies: () => void;
+  targetRoleId?: string;
+  onTargetRoleChange?: (roleId: string) => void;
 }) {
   const [competency, setCompetency] = useState(initialCompetency);
   const [group, setGroup] = useState<CatalogGroup | "Semua">("Semua");
@@ -170,7 +173,7 @@ export function Recommendations({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [query, setQuery] = useState("");
   const [validation, setValidation] = useState(false);
-  const [showPlanner, setShowPlanner] = useState(false);
+  const [showPlanner, setShowPlanner] = useState(true);
 
   useEffect(() => {
     if (!request) return;
@@ -205,26 +208,32 @@ export function Recommendations({
   return (
     <>
       <div className="stitch-rec-page-head">
-        <Heading eyebrow="KURASI PUSTAKA • BPJS KESEHATAN" title="Rekomendasi Buku Kompetensi">
-          Mulai dari kompetensi yang ingin Anda kembangkan. Temukan hingga sepuluh bacaan relevan.
+        <Heading eyebrow="KURASI PUSTAKA" title="Rekomendasi">
+          Mulai dari kompetensi yang ingin Anda kembangkan. Temukan bacaan yang paling relevan.
         </Heading>
         <div className="stitch-rec-head-badges">
           <span className="stitch-auto-pill">
-            <Sparkles size={13} /> Diperbarui otomatis berdasarkan profil kompetensi
+            <Check size={13} aria-hidden="true" /> Diperbarui otomatis berdasarkan profil kompetensi
           </span>
           <button
             type="button"
             className="gap-filter-pill"
             onClick={() => setShowPlanner((v) => !v)}
           >
-            {showPlanner ? "Tutup Perencana Gap" : "+ Perencana Multi-Gap"}
+            {showPlanner ? "Sembunyikan Simulasi Naik Jabatan" : "Buka Simulasi Naik Jabatan"}
           </button>
         </div>
       </div>
 
       {showPlanner && (
-        <div style={{ marginBottom: 16 }}>
-          <GapPlanner competencies={competencies} />
+        <div style={{ marginBottom: 20 }}>
+          <GapPlanner
+            competencies={competencies}
+            session={session}
+            open={open}
+            targetRoleId={targetRoleId}
+            onTargetRoleChange={onTargetRoleChange}
+          />
         </div>
       )}
 
@@ -247,9 +256,9 @@ export function Recommendations({
             )}
           </div>
           <button className="btn btn-primary" type="submit" disabled={status === "loading" || !competencies.length}>
-            <Sparkles size={17} />
+            <Search size={17} aria-hidden="true" />
             {status === "loading" ? "Mencari bacaan…" : "Cari rekomendasi"}
-            <ArrowRight size={16} />
+            <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
         <div className="examples">

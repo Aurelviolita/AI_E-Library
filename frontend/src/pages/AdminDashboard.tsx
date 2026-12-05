@@ -2,6 +2,7 @@ import {
   Activity,
   BookOpen,
   Briefcase,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -10,7 +11,6 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   Users
 } from "lucide-react";
@@ -214,7 +214,7 @@ export function AdminDashboard({
               : tab === "users"
                 ? "Data Karyawan & Status Gap"
                 : tab === "roles"
-                  ? "Jabatan BPJS Kesehatan"
+                  ? "Jabatan"
                   : "Evaluasi AI & Reinforcement Learning"}
           </h1>
           <p className="admin-editorial-sub">
@@ -223,7 +223,7 @@ export function AdminDashboard({
               : tab === "users"
                 ? "Pantau progres penguasaan skill per karyawan, status pemenuhan standar, dan akun terdaftar."
                 : tab === "roles"
-                  ? `Jelajahi daftar ${roles.length} jabatan beserta kompetensi fungsional dan target level masing-masing.`
+                  ? "Jelajahi daftar jabatan beserta kompetensi fungsional dan target level (1–5)."
                   : `Evaluasi perbandingan model serta pembelajaran adaptif RL pada ${data?.rl_benchmark.rounds ?? 60} ronde interaksi.`}
           </p>
         </div>
@@ -274,7 +274,7 @@ export function AdminDashboard({
       )}
       {actionMsg && (
         <div className="admin-toast" role="status">
-          <Sparkles size={15} /> {actionMsg}
+          <CheckCircle2 size={15} aria-hidden="true" /> {actionMsg}
         </div>
       )}
 
@@ -286,13 +286,13 @@ export function AdminDashboard({
             <div>
               <span className="kpi-label">Karyawan Terpantau</span>
               <strong>{data.kpis.total_users}</strong>
-              <small>{data.kpis.demo_users} Demo · {data.kpis.registered_users} Daftar Baru</small>
+              <small>{data.kpis.demo_users} Akun Awal · {data.kpis.registered_users} Daftar Baru</small>
             </div>
           </div>
           <div className="admin-kpi-card">
             <div className="kpi-icon amber"><Briefcase size={20} /></div>
             <div>
-              <span className="kpi-label">Standar Jabatan BPJS</span>
+              <span className="kpi-label">Jabatan</span>
               <strong>{data.kpis.total_job_roles.toLocaleString("id-ID")}</strong>
               <small>{data.kpis.total_competencies} kompetensi fungsional</small>
             </div>
@@ -458,7 +458,7 @@ export function AdminDashboard({
                             <span className="admin-user-avatar">{initials || "U"}</span>
                             <div>
                               <strong>{u.name}</strong>
-                              <span className="comp-id-sub">@{u.username}</span>
+                              <span className="comp-id-sub">{u.username.includes("@") ? u.username : `@${u.username}`}</span>
                             </div>
                           </div>
                         </td>
@@ -528,7 +528,7 @@ export function AdminDashboard({
         <section className="admin-panel-card">
           <div className="admin-panel-toolbar">
             <div>
-              <h3>Jabatan ({matchedRoles.length} dari {roles.length} Jabatan)</h3>
+              <h3>Daftar Jabatan</h3>
               <p>Filter berdasarkan unit/direktorat, syarat skill, atau cari jabatan &amp; kompetensi target (1–5).</p>
             </div>
             <div className="admin-roles-filters">
@@ -627,7 +627,7 @@ export function AdminDashboard({
                           <div className="admin-detail-chips">
                             {r.skills.map((s) => (
                               <span key={s.competency_id} className="detail-comp-chip">
-                                {s.competency_name} · Target Level {s.required_level} ({s.status_label.split(" ")[0]})
+                                {s.competency_name} · Level {s.required_level}/5
                               </span>
                             ))}
                           </div>

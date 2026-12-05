@@ -1,16 +1,23 @@
 import {
   AlertCircle,
+  ArrowRight,
   ArrowUpRight,
+  BookOpen,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Sparkles,
-  Star
+  Compass,
+  Layers,
+  Star,
+  TrendingUp
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   fromSimulationBook,
+  getJobRoles,
   getSimulationRecommendation,
   rateBookRLApi,
+  type JobRole,
   type SimulationResult,
   type UserSession
 } from "../api";
@@ -31,11 +38,15 @@ function loadSavedRatingsMap(username: string): Record<string, { score: number; 
 
 export function SimulationSection({
   open,
-  session
+  session,
+  targetRoleId,
+  onTargetRoleChange
 }: {
   open: OpenBook;
   session: UserSession;
   hideTopCallout?: boolean;
+  targetRoleId?: string;
+  onTargetRoleChange?: (roleId: string) => void;
 }) {
   const [mode, setMode] = useState<"dense" | "hybrid">("dense");
   const [result, setResult] = useState<SimulationResult | null>(null);
@@ -47,11 +58,64 @@ export function SimulationSection({
   const [ratingBusy, setRatingBusy] = useState<string | null>(null);
   const [showTable, setShowTable] = useState(false);
   const [activeCompetencyFilter, setActiveCompetencyFilter] = useState<string>("ALL");
+  const [activeGroupFilter, setActiveGroupFilter] = useState<string>("ALL");
+  const [allRoles, setAllRoles] = useState<JobRole[]>([]);
 
   useEffect(() => {
     setRatings(loadSavedRatingsMap(session.username));
     setActiveCompetencyFilter("ALL");
+    setActiveGroupFilter("ALL");
   }, [session.username]);
+
+  const isCrossRole =
+    result?.career_mode === "cross_role" ||
+    session.career_mode === "cross_role";
+
+  useEffect(() => {
+    if (!isCrossRole || allRoles.length > 0) return;
+    const controller = new AbortController();
+    getJobRoles(controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setAllRoles(res.roles.filter((r) => r.skills.length > 0));
+        }
+      })
+      .catch(() => {
+        /* Fallback gracefully if roles list fails */
+      });
+    return () => controller.abort();
+  }, [isCrossRole, allRoles.length]);
+
+  useEffect(() => {
+    if (!session?.id) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    getSimulationRecommendation(
+      session.id,
+      mode,
+      10,
+      controller.signal,
+      targetRoleId || undefined
+    )
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setResult(res);
+          setActiveCompetencyFilter("ALL");
+          setActiveGroupFilter("ALL");
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : "Gagal memuat rekomendasi kompetensi");
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [session.id, mode, targetRoleId]);
 
   async function handleRateBook(
     bookId: string,
@@ -62,7 +126,8 @@ export function SimulationSection({
   ) {
     const key = `${bookId}_${competencyId}`;
     if (ratings[key] || ratingBusy === key) return;
-    const assessment = activeProfile?.assessments.find((a) => a.competency_id === competencyId);
+    const targetList = result?.target_assessments || activeProfile?.assessments || [];
+    const assessment = targetList.find((a) => a.competency_id === competencyId);
     setRatingBusy(key);
     try {
       const res = await rateBookRLApi({
@@ -112,35 +177,38 @@ export function SimulationSection({
     }
   }
 
-  useEffect(() => {
-    if (!session?.id) return;
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-
-    getSimulationRecommendation(session.id, mode, 6, controller.signal)
-      .then((res) => {
-        if (!controller.signal.aborted) {
-          setResult(res);
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setError(err instanceof Error ? err.message : "Gagal memuat rekomendasi kompetensi");
-          setLoading(false);
-        }
-      });
-
-    return () => controller.abort();
-  }, [session.id, mode]);
-
   const activeProfile = result?.profile;
+  const careerMode = result?.career_mode || activeProfile?.career_mode || "single_step";
+  const roadmap = activeProfile?.career_roadmap || [];
 
-  const competencyFilterOptions = (() => {
+  const suggestedCrossRoles = useMemo(() => {
+    const ids = activeProfile?.suggested_target_role_ids || ["ROLE_173", "ROLE_204", "ROLE_195", "ROLE_038"];
+    return ids
+      .map((id) => allRoles.find((r) => r.role_id === id))
+      .filter((r): r is JobRole => Boolean(r));
+  }, [allRoles, activeProfile?.suggested_target_role_ids]);
+
+  const otherCrossRoles = useMemo(() => {
+    const suggestedSet = new Set(suggestedCrossRoles.map((r) => r.role_id));
+    return allRoles.filter((r) => !suggestedSet.has(r.role_id));
+  }, [allRoles, suggestedCrossRoles]);
+
+  const enrichmentGroupOptions = useMemo(() => {
+    if (careerMode !== "enrichment" || !result?.books) return [];
+    const seen = new Map<string, number>();
+    for (const b of result.books) {
+      if (b.enrichment_group) {
+        seen.set(b.enrichment_group, (seen.get(b.enrichment_group) ?? 0) + 1);
+      }
+    }
+    return Array.from(seen.entries()).map(([label, count]) => ({ label, count }));
+  }, [careerMode, result?.books]);
+
+  const competencyFilterOptions = useMemo(() => {
     if (!result?.books) return [];
     const seen = new Map<string, { id: string; name: string; count: number }>();
     for (const b of result.books) {
+      if (activeGroupFilter !== "ALL" && b.enrichment_group !== activeGroupFilter) continue;
       const id = b.target_competency_id || "";
       if (!id) continue;
       const prev = seen.get(id);
@@ -151,28 +219,51 @@ export function SimulationSection({
       }
     }
     return Array.from(seen.values());
-  })();
+  }, [result?.books, activeGroupFilter]);
 
-  const displayedBooks =
-    activeCompetencyFilter === "ALL"
-      ? (result?.books ?? [])
-      : (result?.books ?? []).filter((b) => b.target_competency_id === activeCompetencyFilter);
+  const displayedBooks = useMemo(() => {
+    let list = result?.books ?? [];
+    if (activeGroupFilter !== "ALL") {
+      list = list.filter((b) => b.enrichment_group === activeGroupFilter);
+    }
+    if (activeCompetencyFilter !== "ALL") {
+      list = list.filter((b) => b.target_competency_id === activeCompetencyFilter);
+    }
+    return list;
+  }, [result?.books, activeGroupFilter, activeCompetencyFilter]);
+
+  const tableAssessments =
+    careerMode === "cross_role" && result?.target_assessments?.length
+      ? result.target_assessments
+      : activeProfile?.assessments || [];
+
+  const activeCrossRoleId =
+    result?.target_role_detail?.role_id ||
+    targetRoleId ||
+    activeProfile?.default_target_role_id ||
+    "";
 
   return (
     <section className="simulation-section" aria-label="Rekomendasi Kompetensi Karyawan">
-      {/* 1. HEADER RINGKASAN KOMPETENSI (ALA STITCH) */}
+      {/* 1. HEADER RINGKASAN KOMPETENSI */}
       <div className="stitch-summary-strip">
         <div className="stitch-summary-title">
           <span className="eyebrow">RINGKASAN KOMPETENSI</span>
           <h2>
-            Halo, {session.name} <span className="compact-role-sep">·</span> {session.current_role}
+            Halo, {session.name} <span className="compact-role-sep">·</span> {activeProfile?.current_role || session.current_role}
           </h2>
         </div>
 
         <div className="stitch-summary-pills">
           {activeProfile?.assessments.map((a) => {
             const hasGap = a.gap > 0;
-            const isFilterable = competencyFilterOptions.length > 1 && competencyFilterOptions.some((o) => o.id === a.competency_id);
+            const isFocusGap =
+              result?.focus_gap_level !== null &&
+              result?.focus_gap_level !== undefined &&
+              a.gap === result.focus_gap_level;
+            const isFilterable =
+              competencyFilterOptions.length > 1 &&
+              competencyFilterOptions.some((o) => o.id === a.competency_id);
             const isSelected = activeCompetencyFilter === a.competency_id;
             return isFilterable ? (
               <button
@@ -191,16 +282,17 @@ export function SimulationSection({
             ) : (
               <span
                 key={a.competency_id}
-                className={`skill-status-pill ${hasGap ? "has-gap" : "ok"}`}
+                className={`skill-status-pill ${hasGap ? "has-gap" : "ok"} ${isFocusGap ? "focus-active" : ""}`}
               >
                 <strong>{a.competency_name}</strong>
                 <span>
-                  {a.current_level}/{a.required_level} {hasGap ? `· Gap ${a.gap}` : "✓"}
+                  {a.current_level}/{a.required_level}{" "}
+                  {hasGap ? `· Gap ${a.gap}${isFocusGap ? " (Prioritas)" : ""}` : "✓"}
                 </span>
               </span>
             );
           })}
-          {activeProfile && activeProfile.assessments.length > 0 && (
+          {tableAssessments.length > 0 && (
             <button
               type="button"
               className="stitch-table-toggle"
@@ -213,8 +305,231 @@ export function SimulationSection({
         </div>
       </div>
 
+      {/* 1B. PANEL SKENARIO JENJANG JABATAN / PENGAYAAN / LINTAS BIDANG */}
+      {!loading && result && (
+        <div className={`career-scenario-panel mode-${careerMode}`}>
+          {careerMode === "single_step" && roadmap.length >= 2 && (
+            <>
+              <div className="career-scenario-head">
+                <div className="career-scenario-label">
+                  <TrendingUp size={16} aria-hidden="true" />
+                  <span>TARGET NAIK 1 TINGKAT JABATAN</span>
+                </div>
+              </div>
+              <div className="career-roadmap-track single-step" role="list" aria-label="Target naik 1 jabatan">
+                {roadmap.map((step, i) => (
+                  <div key={step.role_id} className="career-roadmap-node-wrap" role="listitem">
+                    <div
+                      className={`career-roadmap-node ${step.is_current ? "is-current" : ""} ${step.is_target ? "is-target" : ""}`}
+                    >
+                      <span className="roadmap-step-tag">
+                        {step.is_current ? "Jabatan Saat Ini" : "Target Naik 1 Tingkat"}
+                      </span>
+                      <strong>{step.jabatan}</strong>
+                    </div>
+                    {i < roadmap.length - 1 && (
+                      <span className="roadmap-connector" aria-label={step.connector_label || "Menuju tahap berikutnya"}>
+                        {step.connector_label && (
+                          <span className="roadmap-connector-pill">{step.connector_label}</span>
+                        )}
+                        <ArrowRight size={18} aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {careerMode === "full_roadmap" && roadmap.length > 0 && (
+            <>
+              <div className="career-scenario-head">
+                <div className="career-scenario-label">
+                  <Compass size={16} aria-hidden="true" />
+                  <span>ROADMAP JENJANG JABATAN LENGKAP HINGGA PUNCAK</span>
+                </div>
+              </div>
+              <div className="career-roadmap-track full-ladder" role="list" aria-label="Roadmap jenjang jabatan lengkap">
+                {roadmap.map((step, i) => (
+                  <div key={step.role_id} className="career-roadmap-node-wrap" role="listitem">
+                    <div
+                      className={`career-roadmap-node ${step.is_current ? "is-current" : ""} ${step.is_target ? "is-target" : ""}`}
+                    >
+                      <span className="roadmap-step-tag">
+                        Tahap {step.step} ·{" "}
+                        {step.is_current ? "Posisi Saat Ini" : step.is_target ? "Target Puncak" : "Jenjang Antara"}
+                      </span>
+                      <strong>{step.jabatan}</strong>
+                    </div>
+                    {i < roadmap.length - 1 && (
+                      <span className="roadmap-connector" aria-label={step.connector_label || "Menuju tahap berikutnya"}>
+                        {step.connector_label && (
+                          <span className="roadmap-connector-pill">{step.connector_label}</span>
+                        )}
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {careerMode === "enrichment" && (
+            <>
+              <div className="career-scenario-head">
+                <div className="career-scenario-label is-emerald">
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  <span>GAP 0 · MODE PENGAYAAN INTI &amp; STRATEGIS</span>
+                </div>
+              </div>
+              {roadmap.length >= 2 && (
+                <div className="career-roadmap-track single-step" role="list" aria-label="Status jabatan dan pengayaan">
+                  {roadmap.map((step, i) => (
+                    <div key={step.role_id} className="career-roadmap-node-wrap" role="listitem">
+                      <div
+                        className={`career-roadmap-node ${step.is_current ? "is-current" : ""} ${step.is_target ? "is-target" : ""}`}
+                      >
+                        <span className="roadmap-step-tag">
+                          {step.is_current ? "Jabatan Saat Ini" : "Program Lanjutan"}
+                        </span>
+                        <strong>{step.jabatan}</strong>
+                      </div>
+                      {i < roadmap.length - 1 && (
+                        <span className="roadmap-connector" aria-label={step.connector_label || "Gap 0"}>
+                          {step.connector_label && (
+                            <span className="roadmap-connector-pill is-zero">{step.connector_label}</span>
+                          )}
+                          <ArrowRight size={18} aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="enrichment-split-grid">
+                <div className="enrichment-split-card">
+                  <span className="enrichment-split-kicker">
+                    <Layers size={14} aria-hidden="true" /> Pengayaan Inti Jabatan
+                  </span>
+                  <p>
+                    {(activeProfile?.upskilling_tracks ?? [])
+                      .filter((t) => (t.group || "Pengayaan Inti") === "Pengayaan Inti")
+                      .map((t) => t.competency_name)
+                      .join(" · ") || "Legal Drafting · Procurement · Inventory Management"}
+                  </p>
+                </div>
+                <div className="enrichment-split-card is-strategic">
+                  <span className="enrichment-split-kicker">
+                    <TrendingUp size={14} aria-hidden="true" /> Pengayaan Strategis
+                  </span>
+                  <p>
+                    {(activeProfile?.upskilling_tracks ?? [])
+                      .filter((t) => t.group === "Pengayaan Strategis")
+                      .map((t) => t.competency_name)
+                      .join(" · ") || "Risk Management · Strategy Management"}
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
+
+          {careerMode === "cross_role" && (
+            <>
+              <div className="career-scenario-head">
+                <div className="career-scenario-label is-emerald">
+                  <TrendingUp size={16} aria-hidden="true" />
+                  <span>NAIK JABATAN LINTAS BIDANG</span>
+                </div>
+              </div>
+
+              {roadmap.length >= 2 && (
+                <div className="career-roadmap-track single-step" role="list" aria-label="Target naik lintas bidang">
+                  {roadmap.map((step, i) => (
+                    <div key={step.role_id} className="career-roadmap-node-wrap" role="listitem">
+                      <div
+                        className={`career-roadmap-node ${step.is_current ? "is-current" : ""} ${step.is_target ? "is-target" : ""}`}
+                      >
+                        <span className="roadmap-step-tag">
+                          {step.is_current ? "Jabatan Saat Ini (Sudah Terpenuhi)" : "Jabatan Tujuan"}
+                        </span>
+                        <strong>{step.jabatan}</strong>
+                      </div>
+                      {i < roadmap.length - 1 && (
+                        <span className="roadmap-connector" aria-label={step.connector_label || "Menuju jabatan tujuan"}>
+                          {step.connector_label && (
+                            <span
+                              className={`roadmap-connector-pill ${step.connector_label === "Gap 0" ? "is-zero" : ""}`}
+                            >
+                              {step.connector_label}
+                            </span>
+                          )}
+                          <ArrowRight size={18} aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="cross-role-compact-bar">
+                <div className="cross-role-inline-select">
+                  <label htmlFor="dash-cross-role-select">Ganti jabatan tujuan:</label>
+                  <select
+                    id="dash-cross-role-select"
+                    value={activeCrossRoleId}
+                    onChange={(e) => onTargetRoleChange?.(e.target.value)}
+                    disabled={allRoles.length === 0}
+                  >
+                    {allRoles.length === 0 ? (
+                      <option value={activeCrossRoleId}>
+                        {result.target_role_detail?.jabatan || "Memuat jabatan tujuan..."}
+                      </option>
+                    ) : (
+                      <>
+                        {suggestedCrossRoles.length > 0 && (
+                          <optgroup label="Pilihan Lintas Bidang">
+                            {suggestedCrossRoles.map((r) => (
+                              <option key={r.role_id} value={r.role_id}>
+                                {r.jabatan}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        <optgroup label="Jabatan Lainnya">
+                          {otherCrossRoles.map((r) => (
+                            <option key={r.role_id} value={r.role_id}>
+                              {r.jabatan}
+                            </option>
+                          ))}
+                        </optgroup>
+                      </>
+                    )}
+                  </select>
+                </div>
+
+                {result.target_assessments && result.target_assessments.length > 0 && (
+                  <div className="cross-role-skills-row">
+                    <span className="cross-role-skills-label">Skill baru yang dibutuhkan:</span>
+                    {result.target_assessments.map((ta) => (
+                      <span
+                        key={ta.competency_id}
+                        className={`skill-status-pill ${ta.gap > 0 ? "has-gap" : "ok"}`}
+                      >
+                        <strong>{ta.competency_name}</strong>
+                        <span>{ta.gap > 0 ? `Gap ${ta.gap}` : "✓"}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {/* TABEL ASESMEN LENGKAP (DIBUKA SAAT KLIK DETAIL GAP) */}
-      {showTable && activeProfile && (
+      {showTable && tableAssessments.length > 0 && (
         <div className="assessment-table-card" style={{ marginBottom: 16 }}>
           <div className="table-responsive">
             <table className="simulation-table">
@@ -228,7 +543,7 @@ export function SimulationSection({
                 </tr>
               </thead>
               <tbody>
-                {activeProfile.assessments.map((a) => {
+                {tableAssessments.map((a) => {
                   const hasGap = a.gap > 0;
                   return (
                     <tr key={a.competency_id}>
@@ -236,14 +551,18 @@ export function SimulationSection({
                         <strong>{a.competency_name}</strong>
                         <span className="comp-id-sub">{a.competency_id}</span>
                       </td>
-                      <td><strong>{a.current_level}</strong> / 5</td>
-                      <td><strong>{a.required_level}</strong> / 5</td>
+                      <td>
+                        <strong>{a.current_level}</strong> / 5
+                      </td>
+                      <td>
+                        <strong>{a.required_level}</strong> / 5
+                      </td>
                       <td>
                         <span className={`gap-badge ${hasGap ? "gap-positive" : "gap-zero"}`}>
                           {hasGap ? `Gap ${a.gap}` : "Terpenuhi"}
                         </span>
                       </td>
-                      <td className="notes-cell">{a.notes || "–"}</td>
+                      <td className="notes-cell">{a.notes || "-"}</td>
                     </tr>
                   );
                 })}
@@ -253,25 +572,62 @@ export function SimulationSection({
         </div>
       )}
 
-      {/* 2. BAR JUDUL REKOMENDASI & TOGGLE MODE (ALA STITCH) */}
+      {/* 2. BAR JUDUL REKOMENDASI & FILTER */}
       <div className="stitch-rec-toolbar">
         <div className="stitch-rec-title-group">
-          <h3>Rekomendasi Buku</h3>
-          {competencyFilterOptions.length > 1 && (
-            <div className="gap-filter-bar inline" role="group" aria-label="Filter topik kompetensi">
+          <h3>Rekomendasi</h3>
+
+          {enrichmentGroupOptions.length > 1 && (
+            <div className="gap-filter-bar inline" role="group" aria-label="Filter kelompok pengayaan">
               <button
                 type="button"
-                className={`gap-filter-pill ${activeCompetencyFilter === "ALL" ? "active" : ""}`}
-                onClick={() => setActiveCompetencyFilter("ALL")}
+                aria-pressed={activeGroupFilter === "ALL" && activeCompetencyFilter === "ALL"}
+                className={`gap-filter-pill ${activeGroupFilter === "ALL" && activeCompetencyFilter === "ALL" ? "active" : ""}`}
+                onClick={() => {
+                  setActiveGroupFilter("ALL");
+                  setActiveCompetencyFilter("ALL");
+                }}
               >
                 Semua ({result?.books.length ?? 0})
               </button>
+              {enrichmentGroupOptions.map((grp) => (
+                <button
+                  type="button"
+                  key={grp.label}
+                  aria-pressed={activeGroupFilter === grp.label}
+                  className={`gap-filter-pill ${activeGroupFilter === grp.label ? "active" : ""}`}
+                  onClick={() => {
+                    setActiveGroupFilter(grp.label);
+                    setActiveCompetencyFilter("ALL");
+                  }}
+                >
+                  {grp.label} ({grp.count})
+                </button>
+              ))}
+            </div>
+          )}
+
+          {competencyFilterOptions.length > 1 && (
+            <div className="gap-filter-bar inline" role="group" aria-label="Filter topik kompetensi">
+              {enrichmentGroupOptions.length <= 1 && (
+                <button
+                  type="button"
+                  aria-pressed={activeCompetencyFilter === "ALL"}
+                  className={`gap-filter-pill ${activeCompetencyFilter === "ALL" ? "active" : ""}`}
+                  onClick={() => setActiveCompetencyFilter("ALL")}
+                >
+                  Semua ({result?.books.length ?? 0})
+                </button>
+              )}
               {competencyFilterOptions.map((opt) => (
                 <button
                   type="button"
                   key={opt.id}
+                  aria-pressed={activeCompetencyFilter === opt.id}
                   className={`gap-filter-pill ${activeCompetencyFilter === opt.id ? "active" : ""}`}
-                  onClick={() => setActiveCompetencyFilter(opt.id)}
+                  onClick={() =>
+                    setActiveCompetencyFilter((prev) => (prev === opt.id ? "ALL" : opt.id))
+                  }
                 >
                   {opt.name} ({opt.count})
                 </button>
@@ -286,7 +642,7 @@ export function SimulationSection({
             className={`toggle-btn ${mode === "dense" ? "active" : ""}`}
             onClick={() => setMode("dense")}
           >
-            <Sparkles size={13} /> Kesesuaian Makna
+            <BookOpen size={13} aria-hidden="true" /> Kesesuaian Makna
           </button>
           <button
             type="button"
@@ -298,7 +654,7 @@ export function SimulationSection({
         </div>
       </div>
 
-      {/* 3. GRID 3x2 BUKU REKOMENDASI BERSIH (ALA STITCH) */}
+      {/* 3. GRID 10 BUKU REKOMENDASI */}
       {error && (
         <div className="simulation-error" role="alert">
           <AlertCircle size={18} />
@@ -309,9 +665,9 @@ export function SimulationSection({
       {loading ? (
         <div className="simulation-loading">
           <div className="spinner" />
-          <p>Menyiapkan rekomendasi bacaan terbaik sesuai profil kompetensi Anda…</p>
+          <p>Menyiapkan rekomendasi bacaan terbaik sesuai profil kompetensi Anda...</p>
         </div>
-      ) : result && result.books.length > 0 ? (
+      ) : result && displayedBooks.length > 0 ? (
         <div className="simulation-books-grid grid-3x2">
           {displayedBooks.map((b, idx) => {
             const bookObj = fromSimulationBook(b);
@@ -333,7 +689,7 @@ export function SimulationSection({
             const busy = ratingBusy === rKey;
 
             return (
-              <article className="stitch-book-card" key={String(b.book_id) + idx}>
+              <article className="stitch-book-card" key={`${String(b.book_id)}-${idx}`}>
                 <button
                   type="button"
                   className="stitch-book-stage book-visual"
@@ -348,11 +704,20 @@ export function SimulationSection({
                 </button>
 
                 <div className="stitch-book-body">
-                  {competencyFilterOptions.length > 1 && (
+                  <div className="sim-book-badges-row">
                     <span className="sim-comp-badge">
                       {b.target_competency_name || b.target_competency_id}
                     </span>
-                  )}
+                    {b.enrichment_group && (
+                      <span
+                        className={`sim-group-badge ${
+                          b.enrichment_group.includes("Strategis") ? "is-strategic" : "is-core"
+                        }`}
+                      >
+                        {b.enrichment_group}
+                      </span>
+                    )}
+                  </div>
                   <h4 className="sim-book-title" onClick={() => open(bookObj)}>
                     {b.judul}
                   </h4>
@@ -362,7 +727,7 @@ export function SimulationSection({
 
                   <div className="stitch-book-footer">
                     {b.target_competency_id?.startsWith("C") ? (
-                      <div className="sim-rating-inline" title={saved ? saved.note : "Beri rating bintang 1–5"}>
+                      <div className="sim-rating-inline" title={saved ? saved.note : "Beri rating bintang 1 sampai 5"}>
                         <span className="sim-rating-label">Nilai:</span>
                         <div className="sim-stars" role="group" aria-label={`Beri rating untuk ${b.judul}`}>
                           {[1, 2, 3, 4, 5].map((star) => (

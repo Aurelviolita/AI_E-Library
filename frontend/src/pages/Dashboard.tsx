@@ -8,12 +8,16 @@ import { SimulationSection } from "../components/SimulationSection";
 export function Dashboard({
   go,
   open,
-  session
+  session,
+  targetRoleId,
+  onTargetRoleChange
 }: {
   go: (p: Page) => void;
   open: OpenBook;
   health?: Health | null;
   session: UserSession;
+  targetRoleId?: string;
+  onTargetRoleChange?: (roleId: string) => void;
 }) {
   const [books, setBooks] = useState<Book[] | null>(null);
   const [attempt] = useState(0);
@@ -40,9 +44,9 @@ export function Dashboard({
             PERPUSTAKAAN BERBASIS KOMPETENSI
           </div>
           <h1>
-            Temukan buku
+            Temukan buku{" "}
             <br />
-            untuk kompetensi
+            untuk kompetensi{" "}
             <br />
             <em>Anda.</em>
           </h1>
@@ -78,13 +82,19 @@ export function Dashboard({
             ))}
           </div>
           <div className="shelf-ledge" />
-          <span className="shelf-number">PILIHAN PUSTAKA — 01 / 03</span>
+          <span className="shelf-number">PILIHAN PUSTAKA · 01 / 03</span>
         </div>
       </section>
 
-      {/* RINGKASAN KOMPETENSI & GRID 3x2 REKOMENDASI (STITCH 1:1) */}
+      {/* RINGKASAN KOMPETENSI & 10 BUKU REKOMENDASI SESUAI SKENARIO */}
       <div id="rekomendasi-kompetensi">
-        <SimulationSection open={open} session={session} hideTopCallout={true} />
+        <SimulationSection
+          open={open}
+          session={session}
+          hideTopCallout={true}
+          targetRoleId={targetRoleId}
+          onTargetRoleChange={onTargetRoleChange}
+        />
       </div>
     </>
   );

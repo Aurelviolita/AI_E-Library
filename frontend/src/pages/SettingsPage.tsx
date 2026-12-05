@@ -1,4 +1,4 @@
-import { BookOpen, Library, Network, RefreshCw, Sparkles } from "lucide-react";
+import { BookOpen, Library, Network, RefreshCw } from "lucide-react";
 import type { Health } from "../api";
 import { Heading } from "../components/PageHeading";
 import { similarityDescription } from "../data/similarity";
@@ -28,7 +28,7 @@ export function SettingsPage({ health, healthError, checkedAt, checking, refresh
           <dl className="status-ledger">
             <div>
               <dt>
-                <Sparkles size={18} />
+                <BookOpen size={18} aria-hidden="true" />
                 Layanan rekomendasi
               </dt>
               <dd>

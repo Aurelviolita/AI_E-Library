@@ -19,12 +19,12 @@ def test_admin_login_overview_charts_and_rl_rate():
     client = TestClient(api.app)
 
     # 1. Login Super Admin -> role == "admin"
-    res_admin = client.post("/api/v1/auth/login", json={"username": "admin", "password": "admin123"})
+    res_admin = client.post("/api/v1/auth/login", json={"username": "admin.sdm@gmail.com", "password": "admin123"})
     assert res_admin.status_code == 200
     assert res_admin.json()["user"]["role"] == "admin"
 
     # Login user1 -> role == "user"
-    res_u1 = client.post("/api/v1/auth/login", json={"username": "user1", "password": "password"})
+    res_u1 = client.post("/api/v1/auth/login", json={"username": "raka.pratama@gmail.com", "password": "password"})
     assert res_u1.status_code == 200
     assert res_u1.json()["user"]["role"] == "user"
 

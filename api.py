@@ -74,16 +74,16 @@ except Exception as e:
     recommender = BookRecommender.load(FALLBACK_MODEL_DIR)
 
 app = FastAPI(
-    title="BPJS Kesehatan AI e-Library Recommendation API",
+    title="AI e-Library Recommendation API",
     description=(
-        "API Resmi Layanan Rekomendasi Buku & Pemetaan Kompetensi Kerja Karyawan BPJS Kesehatan. "
+        "API Layanan Rekomendasi Buku & Pemetaan Kompetensi Kerja. "
         "Dirancang untuk integrasi sistem Human Capital Management (HCM), Corporate University, "
-        "dan portal perpustakaan digital (AI e-Library) BPJS Kesehatan."
+        "dan portal perpustakaan digital (AI e-Library)."
     ),
     version="2.4.0",
     contact={
-        "name": "Tim NLP & AI Kediklatan BPJS Kesehatan",
-        "email": "learning@bpjs-kesehatan.go.id"
+        "name": "Tim NLP & AI Kediklatan",
+        "email": "learning@elibrary.local"
     }
 )
 
@@ -218,7 +218,7 @@ def health_check():
         "status": "healthy",
         "new_book_model_ready": bool(encoder_ready or recommender._fallback_vectorizer is not None),
         "catalog_embeddings_ready": bool(catalog_ready),
-        "service": "BPJS Kesehatan AI e-Library Recommendation API",
+        "service": "AI e-Library Recommendation API",
         "version": "2.3.0",
         "active_model": recommender.actual_model_name,
         "model_type": model_type_str,
@@ -776,10 +776,11 @@ def get_simulation_profiles():
 @app.get('/api/v1/simulation/recommend/{user_id}', tags=['Simulasi Competency Gap'])
 def get_simulation_recommendation(
     user_id: str,
-    retrieval_mode: Literal["dense", "hybrid"] = Query("dense", description="Mode retrieval AI (dense BGE-M3 atau hybrid RRF)"),
-    top_k: int = Query(6, ge=1, le=12)
+    retrieval_mode: Literal["dense", "hybrid"] = Query("dense", description="Mode retrieval AI (dense atau hybrid)"),
+    top_k: int = Query(10, ge=1, le=20),
+    target_role_id: Optional[str] = Query(None, description="Opsional: ID jabatan tujuan lintas bidang"),
 ):
-    """Menjalankan rekomendasi berbasis competency gap untuk profil user terpilih (User 1, 2, atau 3)."""
+    """Menjalankan rekomendasi 10 buku berbasis skenario kompetensi untuk profil user terpilih."""
     names = dict(zip(recommender.profiles['competency_id'], recommender.profiles['competency_name']))
     names['C057'] = "Machine Learning (IT Software Dev)"
     names['C065'] = "Data Management"
@@ -859,7 +860,8 @@ def get_simulation_recommendation(
             fetch,
             names,
             top_k=top_k,
-            retrieval_mode=retrieval_mode
+            retrieval_mode=retrieval_mode,
+            target_role_id=target_role_id,
         )
         for book in res['books']:
             book_id = str(book['book_id'])
@@ -882,61 +884,85 @@ def get_simulation_recommendation(
 # AUTENTIKASI SESI PENGGUNA (USER 1, USER 2, USER 3, USER 4)
 # =============================================================================
 AUTH_USERS = {
-    "user1": {
+    "raka.pratama@gmail.com": {
         "id": "user_1",
-        "username": "user1",
+        "username": "raka.pratama@gmail.com",
+        "aliases": ["user1"],
         "password": "password",
-        "name": "User 1",
+        "name": "Raka Pratama",
+        "job_role_id": "ROLE_286",
         "current_role": "Staf Manajemen Aset",
-        "target_role": "Standar Staf Manajemen Aset (BPJS Kesehatan)",
+        "unit_kerja": "Kedeputian Bidang Sumber Daya Sarana dan Umum",
+        "direktorat": "Direktorat Sumber Daya Manusia Dan Umum",
+        "target_role": "Analis Manajemen Aset Pratama",
         "scenario_type": "single_gap",
-        "scenario_badge": "1 Gap · Procurement",
-        "top_gap_summary": "Kesenjangan Utama: Procurement (Gap 2) — Standar target jabatan Staf Manajemen Aset adalah level 2."
+        "career_mode": "single_step",
+        "scenario_badge": "Naik 1 Jabatan · Gap 2",
+        "top_gap_summary": "Target naik 1 tingkat ke Analis Manajemen Aset Pratama dengan Gap 2 pada Procurement (aktual 1 dari 3)."
     },
-    "user2": {
+    "siti.rahmawati@gmail.com": {
         "id": "user_2",
-        "username": "user2",
+        "username": "siti.rahmawati@gmail.com",
+        "aliases": ["user2"],
         "password": "password",
-        "name": "User 2",
-        "current_role": "Asisten Deputi Komunikasi Publik dan Hubungan Masyarakat",
-        "target_role": "Standar Asisten Deputi Komunikasi Publik (BPJS Kesehatan)",
+        "name": "Siti Rahmawati",
+        "job_role_id": "ROLE_012",
+        "current_role": "Staf Komunikasi Publik dan Hubungan Masyarakat",
+        "unit_kerja": "Kedeputian Bidang Komunikasi Organisasi",
+        "direktorat": "Direktorat Utama",
+        "target_role": "Deputi Direksi Bidang Komunikasi Organisasi",
         "scenario_type": "multi_gap",
-        "scenario_badge": "3 Gaps · Komunikasi Publik",
-        "top_gap_summary": "Gap tertinggi Anda: Negotiation Skill (Gap 3) — Disusul Public Relations (Gap 2) dan Event Management (Gap 1)."
+        "career_mode": "full_roadmap",
+        "scenario_badge": "Roadmap 5 Tahap · Gap 3",
+        "top_gap_summary": "Roadmap penuh 5 tahap dari Staf hingga Deputi Direksi Komunikasi Organisasi. Prioritas utama: Gap 3 pada Negotiation Skill."
     },
-    "user3": {
+    "hendra.wijaya@gmail.com": {
         "id": "user_3",
-        "username": "user3",
+        "username": "hendra.wijaya@gmail.com",
+        "aliases": ["user3"],
         "password": "password",
-        "name": "User 3",
-        "current_role": "Kepala Bagian Rumah Tangga Corporate University",
-        "target_role": "Standar Kepala Bagian Rumah Tangga Corpu (Pengayaan)",
+        "name": "Hendra Wijaya",
+        "job_role_id": "ROLE_276",
+        "current_role": "Asisten Deputi Manajemen Aset dan Rumah Tangga",
+        "unit_kerja": "Kedeputian Bidang Sumber Daya Sarana dan Umum",
+        "direktorat": "Direktorat Sumber Daya Manusia Dan Umum",
+        "target_role": "Mode Pengayaan Inti & Strategis (Gap 0)",
         "scenario_type": "zero_gap",
-        "scenario_badge": "0 Gap · Upskilling Corpu",
-        "top_gap_summary": "Seluruh kompetensi Kepala Bagian Rumah Tangga Corporate University terpenuhi (Gap 0) — Program Aktif: Upskilling Financial Accounting, Procurement & Inventory Management."
+        "career_mode": "enrichment",
+        "scenario_badge": "Asdep · Gap 0 · Pengayaan & Strategis",
+        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Manajemen Aset dan Rumah Tangga terpenuhi (Gap 0). Rekomendasi mencakup pengayaan inti dan pengayaan strategis."
     },
-    "user4": {
+    "nabila.putri@gmail.com": {
         "id": "user_4",
-        "username": "user4",
+        "username": "nabila.putri@gmail.com",
+        "aliases": ["user4"],
         "password": "password",
-        "name": "User 4",
-        "current_role": "Data Scientist Specialist Pratama",
-        "target_role": "Standar Data Scientist Specialist Pratama (BPJS Kesehatan)",
-        "scenario_type": "single_gap",
-        "scenario_badge": "1 Gap · Fokus Data Management",
-        "top_gap_summary": "Kesenjangan Utama: Data Management (Gap 3) — Seluruh kompetensi Data Science lainnya terpenuhi (Gap 0); sistem merekomendasikan bacaan tata kelola data."
+        "name": "Nabila Putri",
+        "job_role_id": "ROLE_327",
+        "current_role": "Asisten Deputi Perencanaan dan Tata Kelola Data",
+        "unit_kerja": "Kedeputian Bidang Manajemen Data dan Informasi",
+        "direktorat": "Direktorat Teknologi Informasi",
+        "target_role": "Deputi Direksi Bidang Tata Kelola, Risiko, dan Kepatuhan Internal",
+        "default_target_role_id": "ROLE_173",
+        "scenario_type": "zero_gap",
+        "career_mode": "cross_role",
+        "scenario_badge": "Asdep · Gap 0 · Naik Lintas Bidang",
+        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Perencanaan dan Tata Kelola Data terpenuhi (Gap 0). Target lintas bidang aktif dengan rekomendasi otomatis."
     },
-    "admin": {
+    "admin.sdm@gmail.com": {
         "id": "admin",
-        "username": "admin",
+        "username": "admin.sdm@gmail.com",
+        "aliases": ["admin"],
         "password": "admin123",
-        "name": "Super Admin SDM",
+        "name": "Dimas Mahendra",
         "role": "admin",
-        "current_role": "Super Admin e-Library & Diklat",
-        "target_role": "Tata Kelola Kompetensi & AI Analytics",
+        "current_role": "Administrator SDM & Corporate University",
+        "unit_kerja": "Kedeputian Bidang Manajemen Talenta dan Budaya",
+        "direktorat": "Direktorat Sumber Daya Manusia Dan Umum",
+        "target_role": "Tata Kelola Kompetensi & Analitik Perpustakaan",
         "scenario_type": "zero_gap",
         "scenario_badge": "SUPER ADMIN",
-        "top_gap_summary": "Pusat Kendali 490 Jabatan, Pemetaan 973 Buku, Statistik Gap Karyawan, & RL Analytics Lab."
+        "top_gap_summary": "Pusat Kendali Jabatan, Pemetaan 973 Buku, Statistik Gap Karyawan, dan Evaluasi Rekomendasi."
     }
 }
 
@@ -949,7 +975,7 @@ class SkillSelectionInput(BaseModel):
 
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=80)
-    username: str = Field(..., min_length=3, max_length=32)
+    username: str = Field(..., min_length=3, max_length=64)
     password: str = Field(..., min_length=4, max_length=64)
     job_role_id: str = Field("CUSTOM_NO_ROLE")
     skills: list[SkillSelectionInput] = Field(default_factory=list)
@@ -966,7 +992,7 @@ class LoginRequest(BaseModel):
 
 
 def _sanitize_auth_user(user: dict) -> dict:
-    clean = {k: v for k, v in user.items() if k != "password"}
+    clean = {k: v for k, v in user.items() if k not in ("password", "aliases")}
     clean["role"] = str(clean.get("role", "user"))
     return clean
 
@@ -983,6 +1009,7 @@ def admin_overview():
     unified_users: list[dict] = []
     profiles_for_stats: list[dict] = []
 
+    auth_by_id = {u["id"]: u["username"] for u in AUTH_USERS.values()}
     for prof in SIMULATION_PROFILES:
         assessments = prof.get("assessments", [])
         gap_cnt = sum(1 for a in assessments if float(a.get("gap", 0)) > 0)
@@ -991,9 +1018,9 @@ def admin_overview():
         unified_users.append(
             {
                 "id": prof["id"],
-                "username": prof["id"].replace("_", ""),
+                "username": auth_by_id.get(prof["id"], prof["id"].replace("_", "")),
                 "name": prof["name"],
-                "source": "Akun Demo",
+                "source": "Akun Pegawai",
                 "can_delete": False,
                 "current_role": prof["current_role"],
                 "scenario_type": prof["scenario_type"],
@@ -1164,6 +1191,9 @@ def match_job_roles(req: JobRoleMatchRequest):
 @app.post('/api/v1/auth/register', tags=['Autentikasi Sesi'], status_code=status.HTTP_201_CREATED)
 def register(req: RegisterRequest):
     """Mendaftarkan akun baru berdasarkan jabatan BPJS Kesehatan dan skill yang sudah dikuasai."""
+    reserved = set(AUTH_USERS.keys())
+    for cand in AUTH_USERS.values():
+        reserved.update(cand.get("aliases", []))
     try:
         auth_user, profile = register_user_account(
             name=req.name,
@@ -1171,7 +1201,7 @@ def register(req: RegisterRequest):
             password=req.password,
             job_role_id=req.job_role_id,
             skill_selections=[s.model_dump() for s in req.skills],
-            reserved_usernames=set(AUTH_USERS.keys()),
+            reserved_usernames=reserved,
         )
     except DuplicateUsernameError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -1195,7 +1225,7 @@ def login(req: LoginRequest):
     is_preset = user is not None
     if not user:
         for cand in AUTH_USERS.values():
-            if cand['id'] == u or cand['name'].lower() == u:
+            if cand['id'] == u or cand['name'].lower() == u or u in cand.get('aliases', []):
                 user = cand
                 is_preset = True
                 break
@@ -1205,12 +1235,12 @@ def login(req: LoginRequest):
     if not user:
         raise HTTPException(
             status_code=401,
-            detail="Akun tidak ditemukan. Silakan daftar akun baru atau gunakan akun demo user1–user4.",
+            detail="Akun tidak ditemukan. Periksa kembali username Anda atau daftar akun pegawai baru.",
         )
 
     if is_preset:
-        if req.password not in (None, "", user["password"]):
-            raise HTTPException(status_code=401, detail="Password salah untuk akun demo.")
+        if (req.password or "") != user["password"]:
+            raise HTTPException(status_code=401, detail="Password salah. Periksa kembali username dan password Anda.")
     else:
         if (req.password or "") != user.get("password"):
             raise HTTPException(status_code=401, detail="Password salah. Periksa kembali username dan password Anda.")

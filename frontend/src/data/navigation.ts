@@ -1,8 +1,8 @@
-import { FileSearch, LayoutGrid, Library, Settings, Sparkles, UserCheck } from "lucide-react";
+import { BookMarked, FileSearch, LayoutGrid, Library, Settings, UserCheck } from "lucide-react";
 
 export const nav = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid },
-  { id: "recommendations", label: "Rekomendasi", icon: Sparkles },
+  { id: "recommendations", label: "Rekomendasi", icon: BookMarked },
   { id: "mapping", label: "Pemetaan", icon: FileSearch },
   { id: "catalog", label: "Katalog", icon: Library },
   { id: "profile", label: "Profil", icon: UserCheck },

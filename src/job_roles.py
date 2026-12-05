@@ -239,8 +239,8 @@ def register_user_account(
     clean_username = username.strip().lower()
     if not clean_name:
         raise ValueError("Nama lengkap wajib diisi.")
-    if not re.fullmatch(r"[a-z0-9_.-]{3,32}", clean_username):
-        raise ValueError("Username harus 3-32 karakter (huruf kecil, angka, titik, garis bawah, atau tanda hubung).")
+    if not re.fullmatch(r"[a-z0-9_.+-]{3,40}(@[a-z0-9.-]+\.[a-z]{2,})?", clean_username) or len(clean_username) > 64:
+        raise ValueError("Username atau email harus 3-64 karakter (format username atau nama@gmail.com).")
     if not password or len(password) < 4:
         raise ValueError("Password minimal 4 karakter.")
 
@@ -292,7 +292,7 @@ def register_user_account(
             "role_id": CUSTOM_NO_ROLE_ID,
             "jabatan": "Pengembangan Mandiri (Tanpa Jabatan)",
             "unit_kerja": "Kustom Skill Mandiri",
-            "direktorat": "BPJS Kesehatan",
+            "direktorat": "Organisasi",
         }
     else:
         role = get_job_role(job_role_id, roles_path=roles_path)
@@ -311,7 +311,6 @@ def register_user_account(
             cname = str(skill["competency_name"])
             required_level = float(skill["required_level"])
             importance = float(skill.get("importance", 4.0))
-            status_label = str(skill.get("status_label", "Penting (Very Important)"))
 
             picked = selection_map.get(cid, {})
             mastered = bool(picked.get("mastered", False))
@@ -332,7 +331,7 @@ def register_user_account(
                     "required_level": required_level,
                     "importance": importance,
                     "gap": gap,
-                    "priority_label": "Sudah Terpenuhi" if gap == 0 else status_label,
+                    "priority_label": "Sudah Terpenuhi" if gap == 0 else f"Target Level {int(required_level)}/5 (Gap {int(gap)})",
                     "notes": (
                         f"Sudah dikuasai sesuai standar jabatan {role['jabatan']}."
                         if gap == 0
@@ -347,7 +346,7 @@ def register_user_account(
     )
     mastered_names = [a["competency_name"] for a in assessments if a["gap"] == 0]
     jabatan_name = str(role["jabatan"])
-    unit_info = str(role.get("unit_kerja") or role.get("direktorat") or "BPJS Kesehatan")
+    unit_info = str(role.get("unit_kerja") or role.get("direktorat") or "Organisasi")
 
     upskilling_tracks: list[dict[str, str]] = []
     if not assessments:
@@ -420,7 +419,7 @@ def register_user_account(
         mastered_text = f"Skill yang sudah dikuasai: {', '.join(mastered_names)}. " if mastered_names else "Belum ada skill teknis wajib yang dikuasai. "
         narrative = (
             f"{clean_name} terdaftar sebagai {jabatan_name} ({unit_info}). {mastered_text}"
-            "Rekomendasi buku diurutkan otomatis sesuai prioritas gap jabatan dari matriks BPJS Kesehatan."
+            "Rekomendasi buku diurutkan otomatis sesuai prioritas gap jabatan."
         )
 
     user_id = f"reg_{uuid.uuid4().hex[:8]}"
@@ -430,7 +429,7 @@ def register_user_account(
         "password": password,
         "name": clean_name,
         "current_role": jabatan_name,
-        "target_role": f"Standar {jabatan_name} (BPJS Kesehatan)",
+        "target_role": f"Standar {jabatan_name}",
         "scenario_type": scenario_type,
         "scenario_badge": scenario_badge,
         "top_gap_summary": top_gap_summary,
@@ -441,7 +440,7 @@ def register_user_account(
         "id": user_id,
         "name": clean_name,
         "current_role": jabatan_name,
-        "target_role": f"Standar {jabatan_name} (BPJS Kesehatan)",
+        "target_role": f"Standar {jabatan_name}",
         "scenario_type": scenario_type,
         "scenario_badge": scenario_badge,
         "scenario_title": f"Profil Jabatan: {jabatan_name}",

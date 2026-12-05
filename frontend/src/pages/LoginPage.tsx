@@ -6,10 +6,10 @@ import {
   Compass,
   Eye,
   EyeOff,
+  Library,
   Lock,
   Search,
-  ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   User,
   UserPlus
 } from "lucide-react";
@@ -26,46 +26,21 @@ import {
   type UserSession
 } from "../api";
 
-const PRESET_ACCOUNTS = [
+const PORTAL_HIGHLIGHTS = [
   {
-    username: "user1",
-    id: "user_1",
-    name: "User 1",
-    role: "Staf Manajemen Aset",
-    target: "Standar Staf Manajemen Aset",
-    badge: "1 Gap · Procurement",
-    badgeClass: "badge-amber",
-    desc: "Sudah menguasai Legal Drafting & Inventory Management, fokus menutup Gap Procurement (Gap = 2)."
+    icon: Library,
+    title: "973 Buku Terkurasi",
+    desc: "Koleksi referensi manajemen, layanan jaminan kesehatan, hukum, keuangan, dan teknologi informasi."
   },
   {
-    username: "user2",
-    id: "user_2",
-    name: "User 2",
-    role: "Asisten Deputi Komunikasi Publik & Humas",
-    target: "Standar Asdep Komunikasi Publik",
-    badge: "3 Gaps · Komunikasi Publik",
-    badgeClass: "badge-coral",
-    desc: "Multi-Gap Mutlak: Negotiation Skill (Gap 3), Public Relations (Gap 2), dan Event Management (Gap 1)."
+    icon: Briefcase,
+    title: "Standar Jabatan",
+    desc: "Pemetaan kompetensi mengacu langsung pada matriks kompetensi fungsional teknis."
   },
   {
-    username: "user3",
-    id: "user_3",
-    name: "User 3",
-    role: "Kabag Rumah Tangga Corporate University",
-    target: "Pengayaan Lanjutan (Corpu)",
-    badge: "0 Gap · Upskilling Corpu",
-    badgeClass: "badge-emerald",
-    desc: "Financial Accounting, Procurement & Inventory Management terpenuhi (Gap 0). Rekomendasi upskilling lanjutan."
-  },
-  {
-    username: "user4",
-    id: "user_4",
-    name: "User 4",
-    role: "Data Scientist Specialist Pratama",
-    target: "Standar Data Scientist Pratama",
-    badge: "1 Gap · Data Management",
-    badgeClass: "badge-teal",
-    desc: "Database Design, Data Analytics & Visualization terpenuhi (Gap 0), fokus Data Management (Gap = 3)."
+    icon: Compass,
+    title: "Pemetaan Gap & Pengayaan",
+    desc: "Rekomendasi bacaan disesuaikan dengan kebutuhan jabatan aktif maupun rencana pengembangan mandiri."
   }
 ];
 
@@ -75,12 +50,12 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
   // State tab Masuk
   const [username, setUsername] = useState(() => {
     try {
-      return localStorage.getItem("bpjs_remember_username") || "user1";
+      return localStorage.getItem("bpjs_remember_username") || "";
     } catch {
-      return "user1";
+      return "";
     }
   });
-  const [password, setPassword] = useState("password");
+  const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [forgotHelp, setForgotHelp] = useState(false);
@@ -238,23 +213,26 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
     setError(null);
   }
 
-  async function handleLogin(e?: React.FormEvent, customUser?: string) {
-    if (e) e.preventDefault();
-    const targetUser = customUser || username;
-    const pass = customUser === "admin" ? "admin123" : customUser ? "password" : password;
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    const targetUser = username.trim();
+    if (!targetUser || !password) {
+      setError("Masukkan username dan kata sandi Anda terlebih dahulu.");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const res = await loginApi(targetUser, pass);
+      const res = await loginApi(targetUser, password);
       const sessionData: UserSession = {
         ...res.user,
         session_token: res.session_token
       };
       localStorage.setItem("bpjs_elibrary_session", JSON.stringify(sessionData));
       try {
-        if (rememberMe && !customUser) {
+        if (rememberMe) {
           localStorage.setItem("bpjs_remember_username", targetUser);
-        } else if (!rememberMe) {
+        } else {
           localStorage.removeItem("bpjs_remember_username");
         }
       } catch {
@@ -338,78 +316,45 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
 
   return (
     <div className="login-screen">
-      <header className="login-portal-topbar">
-        <div className="login-portal-topbar-brand">
-          <BookOpen size={17} />
-          <strong>e-Library BPJS Kesehatan</strong>
-          <span className="login-jkn-pill">REPOSITORI RESMI JKN</span>
-        </div>
-      </header>
       <div className="login-shell login-split-shell">
-        {/* LEFT PANEL: BRAND + DEMO ACCOUNTS */}
+        {/* LEFT PANEL: BRAND + OVERVIEW */}
         <aside className="login-aside">
           <div className="login-brand">
-            <div className="login-brand-icon">
+            <div className="login-brand-icon" aria-hidden="true">
               <BookOpen size={26} />
             </div>
             <div>
               <h1>e-Library</h1>
-              <span className="login-subbrand">BPJS KESEHATAN · PUSTAKA KOMPETENSI</span>
+              <span className="login-subbrand">PUSTAKA KOMPETENSI</span>
             </div>
           </div>
 
           <p className="login-tagline">
-            Portal kurasi literatur ilmiah, regulasi jaminan kesehatan, dan modul pengembangan kompetensi resmi BPJS Kesehatan.
+            Portal kurasi literatur ilmiah, regulasi kesehatan, dan modul pengembangan kompetensi.
           </p>
 
           <div className="login-aside-section">
             <div className="login-aside-head">
-              <span className="login-aside-caption">AKSES CEPAT PENGGUNA</span>
-              <span className="login-aside-hint">Klik profil demo</span>
+              <span className="login-aside-caption">CAKUPAN PUSTAKA</span>
             </div>
-            <div className="demo-accounts-list">
-              {PRESET_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.username}
-                  type="button"
-                  className="demo-account-item"
-                  onClick={() => handleLogin(undefined, acc.username)}
-                  disabled={loading}
-                >
-                  <div className="demo-acc-top">
-                    <div className="demo-acc-user">
-                      <div className="demo-acc-avatar">
-                        <User size={15} />
-                      </div>
-                      <div>
-                        <strong>{acc.name}</strong>
-                        <span className="demo-acc-sub">{acc.role}</span>
-                      </div>
-                    </div>
-                    <span className="demo-acc-badge">{acc.badge.split("·")[0].trim()}</span>
+            <ul className="login-feature-list">
+              {PORTAL_HIGHLIGHTS.map(({ icon: Icon, title, desc }) => (
+                <li key={title} className="login-feature-item">
+                  <div className="login-feature-icon" aria-hidden="true">
+                    <Icon size={16} />
                   </div>
-                </button>
+                  <div>
+                    <strong>{title}</strong>
+                    <p>{desc}</p>
+                  </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
-          <button
-            type="button"
-            className="demo-admin-cta"
-            onClick={() => handleLogin(undefined, "admin")}
-            disabled={loading}
-          >
-            <div className="demo-acc-user">
-              <div className="demo-acc-avatar admin">
-                <ShieldCheck size={16} />
-              </div>
-              <div>
-                <strong>Akses Super Admin</strong>
-                <span className="demo-acc-sub">admin · Grafik SDM &amp; AI/RL</span>
-              </div>
-            </div>
-            <ArrowRight size={16} />
-          </button>
+          <p className="login-aside-footer">
+            Masuk menggunakan akun pegawai terdaftar, atau buat akun baru pada tab pendaftaran untuk menyusun rencana bacaan sesuai jabatan Anda.
+          </p>
         </aside>
 
         {/* RIGHT PANEL: LOGIN & REGISTER FORM */}
@@ -445,13 +390,13 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
             <>
               <div className="login-card-header">
                 <h2>Selamat Datang Kembali</h2>
-                <p>Gunakan Username pegawai atau akun terdaftar Anda untuk mengakses e-Library.</p>
+                <p>Gunakan email akun terdaftar Anda untuk mengakses e-Library.</p>
               </div>
 
               <form className="login-form" onSubmit={(e) => handleLogin(e)}>
                 <div className="form-group">
                   <label htmlFor="login-username">
-                    <User size={14} /> USERNAME PEGAWAI
+                    <User size={14} /> EMAIL AKUN
                   </label>
                   <input
                     id="login-username"
@@ -460,7 +405,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                     required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="user1–user4, admin, atau akun Anda"
+                    placeholder="nama.anda@gmail.com"
                   />
                 </div>
 
@@ -509,7 +454,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
 
                 {forgotHelp && (
                   <div className="login-help-box" role="note">
-                    Password akun demo karyawan adalah <code>password</code>, sedangkan Super Admin SDM adalah <code>admin123</code>. Untuk akun karyawan baru yang lupa kata sandi, silakan hubungi administrator SDM unit kerja Anda.
+                    Jika Anda lupa kata sandi akun e-Library, silakan hubungi administrator SDM unit kerja Anda untuk pengaturan ulang akses.
                   </div>
                 )}
 
@@ -539,7 +484,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
               <div className="login-card-header">
                 <span className="eyebrow">PENDAFTARAN &amp; PEMETAAN KOMPETENSI</span>
                 <h2>Buat Akun Baru</h2>
-                <p>Pilih jabatan Anda dari matriks BPJS Kesehatan, atau daftar tanpa jabatan dengan memilih skill Anda sendiri.</p>
+                <p>Pilih jabatan Anda dari daftar jabatan, atau daftar tanpa jabatan dengan memilih skill Anda sendiri.</p>
               </div>
 
               <form className="login-form" onSubmit={handleRegister}>
@@ -554,13 +499,13 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                       required
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
-                      placeholder="Contoh: Budi Santoso"
+                      placeholder="Nama lengkap Anda"
                     />
                   </div>
 
                   <div className="form-group">
                     <label htmlFor="reg-username">
-                      <UserPlus size={15} /> Username
+                      <UserPlus size={15} /> Email Akun
                     </label>
                     <input
                       id="reg-username"
@@ -569,7 +514,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                       minLength={3}
                       value={regUsername}
                       onChange={(e) => setRegUsername(e.target.value.replace(/\s+/g, "").toLowerCase())}
-                      placeholder="contoh: budi.s"
+                      placeholder="nama.anda@gmail.com"
                     />
                   </div>
                 </div>
@@ -603,7 +548,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                         setError(null);
                       }}
                     >
-                      <Briefcase size={14} /> Punya Jabatan (490 Jabatan)
+                      <Briefcase size={14} /> Punya Jabatan
                     </button>
                     <button
                       type="button"
@@ -613,7 +558,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                         setError(null);
                       }}
                     >
-                      <Sparkles size={14} /> Tanpa Jabatan (Pilih Skill)
+                      <SlidersHorizontal size={14} /> Tanpa Jabatan (Pilih Skill)
                     </button>
                   </div>
                 </div>
@@ -622,7 +567,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                   <>
                     <div className="form-group">
                       <label htmlFor="reg-role-search">
-                        <Briefcase size={15} /> Jabatan BPJS Kesehatan ({jobRoles.length} Jabatan)
+                        <Briefcase size={15} /> Pilih Jabatan
                       </label>
                       <div className="role-search-box">
                         <Search size={14} />
@@ -636,7 +581,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                       </div>
                       <select
                         id="reg-role-select"
-                        aria-label="Pilih jabatan BPJS Kesehatan"
+                        aria-label="Pilih jabatan"
                         value={activeRole?.role_id || ""}
                         onChange={(e) => handleRoleChange(e.target.value)}
                         disabled={rolesLoading || filteredRoles.length === 0}
@@ -689,7 +634,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                                       <div className="skill-check-top">
                                         <strong>{skill.competency_name}</strong>
                                         <span className="skill-target-badge">
-                                          Target Level {skill.required_level}/5 · {skill.status_label.split(" ")[0]}
+                                          Target Level {skill.required_level}/5
                                         </span>
                                       </div>
                                       <span className={`skill-gap-preview ${checked ? "ok" : "gap"}`}>
@@ -716,7 +661,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                   <div className="skill-checklist-box">
                     <div className="skill-checklist-head">
                       <span>
-                        <Sparkles size={15} /> Pilih Skill dari 67 Kompetensi Teknis
+                        <SlidersHorizontal size={15} /> Pilih Skill
                       </span>
                       <small>
                         Tandai skill yang <strong>Sudah Dikuasai</strong> (untuk dicocokkan ke jabatan/upskilling) atau <strong>Ingin Dipelajari</strong> (langsung jadi Gap Belajar).

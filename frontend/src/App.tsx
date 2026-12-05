@@ -14,6 +14,15 @@ import { LoginPage } from "./pages/LoginPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { findCompetency, getCompetencies, getHealth, type Competency, type Health, type UserSession } from "./api";
 
+function resolveInitialTargetRoleId(user: UserSession | null): string {
+  if (!user?.id) return "";
+  try {
+    return sessionStorage.getItem(`bpjs_cross_target_${user.id}`) || user.default_target_role_id || "";
+  } catch {
+    return user.default_target_role_id || "";
+  }
+}
+
 export default function App() {
   const [session, setSession] = useState<UserSession | null>(() => {
     try {
@@ -48,6 +57,18 @@ export default function App() {
   const [competencies, setCompetencies] = useState<Competency[]>([]);
   const [competenciesError, setCompetenciesError] = useState(false);
   const [competenciesAttempt, setCompetenciesAttempt] = useState(0);
+  const [crossTargetRoleId, setCrossTargetRoleId] = useState<string>(() => resolveInitialTargetRoleId(session));
+
+  function handleCrossTargetRoleChange(nextRoleId: string) {
+    setCrossTargetRoleId(nextRoleId);
+    if (session?.id) {
+      try {
+        sessionStorage.setItem(`bpjs_cross_target_${session.id}`, nextRoleId);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -126,6 +147,7 @@ export default function App() {
       // Storage access may be disabled
     }
     setSession(null);
+    setCrossTargetRoleId("");
     setPage("dashboard");
   }
 
@@ -133,6 +155,7 @@ export default function App() {
     return (
       <LoginPage
         onLogin={(newSession) => {
+          setCrossTargetRoleId(resolveInitialTargetRoleId(newSession));
           setSession(newSession);
           setPage(newSession.role === "admin" ? "admin" : "dashboard");
         }}
@@ -205,16 +228,21 @@ export default function App() {
                 open={setSelected}
                 health={health}
                 session={session}
+                targetRoleId={crossTargetRoleId}
+                onTargetRoleChange={handleCrossTargetRoleChange}
               />
             )}
             {page === "recommendations" && (
               <Recommendations
                 key={recommendationSearch.version}
+                session={session}
                 open={setSelected}
                 competencies={competencies}
                 initialCompetency={recommendationSearch.competency}
                 competenciesError={competenciesError}
                 retryCompetencies={() => setCompetenciesAttempt((value) => value + 1)}
+                targetRoleId={crossTargetRoleId}
+                onTargetRoleChange={handleCrossTargetRoleChange}
               />
             )}
             {page === "mapping" && <Mapping onMapped={refreshHealth} />}
@@ -234,7 +262,7 @@ export default function App() {
             )}
           </div>
           <footer className="app-footer">
-            <span>e-Library <span className="footer-dot">·</span> BPJS Kesehatan</span>
+            <span>e-Library</span>
             <span>Pengetahuan membuka kemungkinan.</span>
           </footer>
         </main>

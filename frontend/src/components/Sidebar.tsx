@@ -47,7 +47,7 @@ export function Sidebar({
           {!compact && (
             <strong>
               Admin Hub
-              <span>E-LIBRARY BPJS</span>
+              <span>PORTAL PUSTAKA</span>
             </strong>
           )}
         </div>

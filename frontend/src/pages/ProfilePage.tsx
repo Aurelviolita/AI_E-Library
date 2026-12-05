@@ -4,7 +4,6 @@ import {
   BookOpen,
   Briefcase,
   CheckCircle2,
-  Sparkles,
   Star,
   TrendingUp,
   User
@@ -60,7 +59,7 @@ export function ProfilePage({
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    getSimulationRecommendation(session.id, "dense", 6, controller.signal)
+    getSimulationRecommendation(session.id, "dense", 10, controller.signal)
       .then((res) => {
         if (!controller.signal.aborted) {
           setResult(res);
@@ -95,7 +94,7 @@ export function ProfilePage({
   return (
     <div className="profile-shell">
       <Heading eyebrow="PROFIL & KOMPETENSI SAYA" title={session.name}>
-        Ringkasan jabatan, progres penguasaan kompetensi wajib, dan riwayat rating Reinforcement Learning Anda.
+        Ringkasan jabatan, progres penguasaan kompetensi wajib, dan riwayat penilaian buku Anda.
       </Heading>
 
       {/* KARTU IDENTITAS KARYAWAN & RINGKASAN PROGRES */}
@@ -105,11 +104,6 @@ export function ProfilePage({
             <User size={28} />
           </div>
           <div className="profile-identity-meta">
-            <div className="profile-badge-row">
-              <span className="simulation-badge badge-teal">@{session.username}</span>
-              <span className="simulation-badge badge-amber">{session.scenario_badge}</span>
-              {session.unit_kerja && <span className="profile-unit-chip">{session.unit_kerja}</span>}
-            </div>
             <h2>{session.name}</h2>
             <p className="profile-role-line">
               <Briefcase size={15} />
@@ -134,7 +128,7 @@ export function ProfilePage({
             <strong>{loading ? "–" : gapCount}</strong>
           </div>
           <div className="profile-kpi-pill">
-            <span>Rating RL Dikirim</span>
+            <span>Rating Buku Dikirim</span>
             <strong>{rlHistory.length}</strong>
           </div>
         </div>
@@ -166,7 +160,7 @@ export function ProfilePage({
             </div>
           ) : assessments.length === 0 ? (
             <div className="profile-empty-box">
-              <Sparkles size={20} />
+              <BookOpen size={20} aria-hidden="true" />
               <p>
                 Jabatan atau profil Anda tidak mensyaratkan kompetensi teknis khusus, sehingga seluruh materi katalog terbuka untuk pengayaan bebas.
               </p>
