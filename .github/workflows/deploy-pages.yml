@@ -38,11 +38,13 @@ jobs:
         working-directory: frontend
         env:
           VITE_STATIC_MODE: "true"
-          VITE_BASE_PATH: "/AI_E-Library/"
+          VITE_BASE_PATH: "/${{ github.event.repository.name }}/"
         run: npm run build && cp dist/index.html dist/404.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
