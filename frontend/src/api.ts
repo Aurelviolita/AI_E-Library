@@ -310,6 +310,7 @@ export function fromSimulationBook(book: SimulationBook): Book {
     score: bestScore,
     tags: [book.target_competency_name || book.target_competency_id].filter(Boolean),
     category: book.kategori_buku || book.kategori || "",
+    sourceUrl: book.source_url ?? null,
   };
 }
 

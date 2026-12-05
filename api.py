@@ -13,8 +13,11 @@ Fitur Utama:
 """
 from __future__ import annotations
 import os
+import re
 import sys
 import time
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Optional
 from urllib.parse import urlparse, parse_qs, quote
@@ -25,7 +28,7 @@ from functools import lru_cache
 import pandas as pd
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
-from fastapi import FastAPI, HTTPException, Query, status
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -99,6 +102,11 @@ app.mount(
     "/dashboard-assets",
     StaticFiles(directory=DASHBOARD_DIR / "dashboard-assets", check_dir=False),
     name="dashboard-assets",
+)
+app.mount(
+    "/sample-pdfs",
+    StaticFiles(directory=DASHBOARD_DIR / "sample-pdfs", check_dir=False),
+    name="sample-pdfs",
 )
 
 
@@ -1250,6 +1258,171 @@ def login(req: LoginRequest):
         "session_token": f"session-{user['id']}",
         "user": _sanitize_auth_user(user),
     }
+
+
+# =============================================================================
+# MODUL PDF INTERNAL (UNGGAH, DAFTAR, BACA LANGSUNG, HAPUS)
+# =============================================================================
+
+PDF_MODULES_DIR = ROOT / "data" / "pdf_modules"
+PDF_MODULES_INDEX = PDF_MODULES_DIR / "index.json"
+MAX_PDF_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
+
+
+def _read_pdf_modules_index() -> list[dict]:
+    if not PDF_MODULES_INDEX.exists():
+        return []
+    try:
+        data = json.loads(PDF_MODULES_INDEX.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def _write_pdf_modules_index(items: list[dict]) -> None:
+    PDF_MODULES_DIR.mkdir(parents=True, exist_ok=True)
+    PDF_MODULES_INDEX.write_text(
+        json.dumps(items, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+@app.get("/api/v1/pdf-modules", tags=["Modul PDF Internal"])
+def list_pdf_modules_endpoint():
+    """Daftar modul PDF internal yang diunggah agar dapat dibaca penuh di dalam aplikasi."""
+    items = _read_pdf_modules_index()
+    visible = []
+    for item in items:
+        fname = item.get("filename")
+        if fname and (PDF_MODULES_DIR / fname).exists():
+            visible.append(
+                {
+                    "id": item["id"],
+                    "title": item["title"],
+                    "author": item["author"],
+                    "year": item["year"],
+                    "category": item.get("category", "Modul PDF Internal"),
+                    "competency_id": item.get("competency_id", ""),
+                    "competency_name": item.get("competency_name", ""),
+                    "description": item.get("description", ""),
+                    "pdf_url": f"/api/v1/pdf-modules/{item['id']}/file",
+                    "is_builtin": False,
+                    "file_size_kb": item.get("file_size_kb", 1),
+                    "created_at": item.get("created_at", ""),
+                }
+            )
+    return {"status": "success", "modules": visible}
+
+
+@app.post("/api/v1/pdf-modules", tags=["Modul PDF Internal"], status_code=status.HTTP_201_CREATED)
+async def upload_pdf_module_endpoint(
+    file: UploadFile = File(...),
+    title: str = Form(""),
+    author: str = Form("Tim Internal"),
+    year: str = Form("2026"),
+    category: str = Form("Modul PDF Internal"),
+    competency_id: str = Form(""),
+    competency_name: str = Form(""),
+    description: str = Form(""),
+):
+    """Mengunggah file PDF internal untuk dibaca langsung di Fullscreen Reader."""
+    orig_name = (file.filename or "modul.pdf").strip()
+    if not orig_name.lower().endswith(".pdf") and file.content_type != "application/pdf":
+        raise HTTPException(status_code=422, detail="Format file harus PDF (.pdf).")
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=422, detail="File PDF kosong.")
+    if len(content) > MAX_PDF_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Ukuran file PDF maksimal 20 MB.")
+    if not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=422, detail="Isi file bukan dokumen PDF yang valid.")
+
+    module_id = f"PDF-{uuid.uuid4().hex[:10].upper()}"
+    filename = f"{module_id}.pdf"
+    PDF_MODULES_DIR.mkdir(parents=True, exist_ok=True)
+    (PDF_MODULES_DIR / filename).write_bytes(content)
+
+    clean_title = title.strip() or re.sub(r"\.pdf$", "", orig_name, flags=re.IGNORECASE)
+    clean_author = author.strip() or "Tim Internal"
+    clean_year = year.strip() or str(datetime.now(timezone.utc).year)
+    clean_category = category.strip() or "Modul PDF Internal"
+    clean_desc = (
+        description.strip()
+        or f'Modul PDF internal "{clean_title}" yang dapat dibaca penuh langsung di dalam aplikasi.'
+    )
+    record = {
+        "id": module_id,
+        "filename": filename,
+        "title": clean_title,
+        "author": clean_author,
+        "year": clean_year,
+        "category": clean_category,
+        "competency_id": competency_id.strip(),
+        "competency_name": competency_name.strip(),
+        "description": clean_desc,
+        "file_size_kb": max(1, round(len(content) / 1024)),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    items = _read_pdf_modules_index()
+    items.insert(0, record)
+    _write_pdf_modules_index(items)
+
+    return {
+        "status": "success",
+        "module": {
+            "id": record["id"],
+            "title": record["title"],
+            "author": record["author"],
+            "year": record["year"],
+            "category": record["category"],
+            "competency_id": record["competency_id"],
+            "competency_name": record["competency_name"],
+            "description": record["description"],
+            "pdf_url": f"/api/v1/pdf-modules/{record['id']}/file",
+            "is_builtin": False,
+            "file_size_kb": record["file_size_kb"],
+            "created_at": record["created_at"],
+        },
+    }
+
+
+@app.get("/api/v1/pdf-modules/{module_id}/file", tags=["Modul PDF Internal"])
+def serve_pdf_module_file(module_id: str):
+    """Menyajikan file PDF modul internal secara inline untuk pembaca aplikasi."""
+    if not re.fullmatch(r"PDF-[A-Z0-9_-]{4,40}", module_id):
+        raise HTTPException(status_code=404, detail="Modul PDF tidak ditemukan.")
+    items = _read_pdf_modules_index()
+    match = next((item for item in items if item.get("id") == module_id), None)
+    if not match:
+        raise HTTPException(status_code=404, detail="Modul PDF tidak ditemukan.")
+    file_path = PDF_MODULES_DIR / match["filename"]
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="File PDF modul tidak ditemukan.")
+    return FileResponse(
+        path=file_path,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{module_id}.pdf"'},
+    )
+
+
+@app.delete("/api/v1/pdf-modules/{module_id}", tags=["Modul PDF Internal"])
+def delete_pdf_module_endpoint(module_id: str):
+    """Menghapus modul PDF internal yang diunggah."""
+    items = _read_pdf_modules_index()
+    match = next((item for item in items if item.get("id") == module_id), None)
+    if not match:
+        raise HTTPException(status_code=404, detail="Modul PDF tidak ditemukan.")
+    file_path = PDF_MODULES_DIR / match.get("filename", "")
+    if file_path.exists():
+        try:
+            file_path.unlink()
+        except OSError:
+            pass
+    remaining = [item for item in items if item.get("id") != module_id]
+    _write_pdf_modules_index(remaining)
+    return {"status": "success", "deleted_id": module_id}
 
 
 # Jalankan server setelah SEMUA endpoint didaftarkan (penting saat python api.py).

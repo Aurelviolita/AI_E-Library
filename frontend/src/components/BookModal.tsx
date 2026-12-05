@@ -1,34 +1,43 @@
-import { BookOpenText, ChevronDown, ExternalLink, X } from "lucide-react";
+import { BookOpenText, ChevronDown, ExternalLink, FileText, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getBookAccess, getBookDetail, type BookAccess } from "../api";
-import type { Book } from "../types";
+import type { Book, ReadBook } from "../types";
 import { Cover } from "./Cover";
 
-export function BookModal({ book, onClose: close }: { book: Book; onClose: () => void }) {
+export function BookModal({
+  book,
+  onClose: close,
+  onRead,
+}: {
+  book: Book;
+  onClose: () => void;
+  onRead?: ReadBook;
+}) {
   const { score } = book;
-  const [abstract, setAbstract] = useState<string | null>(null);
+  const isPdf = Boolean(book.pdfUrl || book.isPdfModule);
+  const [abstract, setAbstract] = useState<string | null>(book.abstract ?? null);
   const [access, setAccess] = useState<BookAccess | null>(null);
-  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
+  const [sourceUrl, setSourceUrl] = useState<string | null>(book.sourceUrl ?? null);
   const [failure, setFailure] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (isPdf) return;
     const controller = new AbortController();
     getBookDetail(book.id, controller.signal)
-      .then((data) => { if (!controller.signal.aborted) setAbstract(data.abstrak); setSourceUrl(data.source_url ?? null); })
+      .then((data) => { if (!controller.signal.aborted) { setAbstract(data.abstrak); setSourceUrl(data.source_url ?? null); } })
       .catch(() => { if (!controller.signal.aborted) setFailure(true); });
     getBookAccess(book.id, controller.signal)
       .then(data => { if (!controller.signal.aborted) setAccess(data); })
       .catch(() => { /* Metadata eksternal boleh tidak tersedia; link katalog tetap muncul. */ });
     return () => controller.abort();
-  }, [book.id, attempt]);
+  }, [book.id, isPdf, attempt]);
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const [showInlineReader, setShowInlineReader] = useState(false);
 
   const effectiveUrl = access?.source_url || sourceUrl;
   let googleId: string | null = null;
-  if (effectiveUrl) {
+  if (effectiveUrl && !isPdf) {
     try {
       const u = new URL(effectiveUrl);
       googleId = u.searchParams.get("id");
@@ -37,7 +46,7 @@ export function BookModal({ book, onClose: close }: { book: Book; onClose: () =>
       if (m) googleId = m[1];
     }
   }
-  const embedUrl = googleId ? `https://books.google.com/books?id=${googleId}&printsec=frontcover&output=embed` : null;
+  const canOpenInApp = isPdf ? Boolean(book.pdfUrl) : Boolean(googleId || onRead);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const element = dialog.current;
@@ -113,41 +122,41 @@ export function BookModal({ book, onClose: close }: { book: Book; onClose: () =>
           </section>
           <section className="book-access">
             <h3>Akses buku</h3>
-            <p>Akses baca mengikuti ketentuan Google Books. Tidak semua buku menyediakan pratinjau atau bacaan lengkap.</p>
+            <p>
+              {isPdf
+                ? "Modul PDF internal ini dapat dibaca penuh halaman demi halaman langsung di dalam aplikasi."
+                : "Buka langsung di pembaca layar penuh aplikasi. Cakupan halaman mengikuti ketentuan pratinjau Google Books."}
+            </p>
             <div className="access-buttons">
-              {embedUrl && (
+              {canOpenInApp && onRead && (
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => setShowInlineReader(!showInlineReader)}
+                  onClick={() =>
+                    onRead({
+                      ...book,
+                      sourceUrl: effectiveUrl ?? book.sourceUrl,
+                      abstract: abstract ?? book.abstract,
+                    })
+                  }
                 >
-                  <BookOpenText size={16} />
-                  {showInlineReader ? "Tutup Bacaan Langsung" : "Baca Buku Langsung"}
+                  {isPdf ? <FileText size={16} /> : <BookOpenText size={16} />}
+                  {isPdf ? "Baca PDF Penuh" : "Baca di Aplikasi"}
                 </button>
               )}
-              {access?.web_reader_url && <a className="btn" href={access.web_reader_url} target="_blank" rel="noopener noreferrer"><BookOpenText size={16}/> {access.is_full_readable ? "Buka Tab Bacaan" : "Buka Pratinjau"} <ExternalLink size={14}/></a>}
-              {!access?.web_reader_url && access?.preview_url && <a className="btn" href={access.preview_url} target="_blank" rel="noopener noreferrer"><BookOpenText size={16}/> Preview Tab <ExternalLink size={14}/></a>}
-              {effectiveUrl && <a className="btn" href={effectiveUrl} target="_blank" rel="noopener noreferrer">Google Books <ExternalLink size={14}/></a>}
+              {isPdf && book.pdfUrl && (
+                <a className="btn" href={book.pdfUrl} target="_blank" rel="noopener noreferrer">
+                  Buka Tab Baru <ExternalLink size={14} />
+                </a>
+              )}
+              {!isPdf && effectiveUrl && (
+                <a className="btn" href={effectiveUrl} target="_blank" rel="noopener noreferrer">
+                  Google Books <ExternalLink size={14} />
+                </a>
+              )}
             </div>
-            {showInlineReader && embedUrl && (
-              <div style={{ marginTop: '16px', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--line)', background: '#fff' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#f0ede4', borderBottom: '1px solid var(--line)', fontSize: '12px' }}>
-                  <span style={{ fontWeight: 600, color: 'var(--ink)' }}>Pratinjau Pembaca Buku Langsung (Google Books)</span>
-                  <button type="button" className="text-link" style={{ fontSize: '12px' }} onClick={() => setShowInlineReader(false)}>Sembunyikan</button>
-                </div>
-                <iframe
-                  src={embedUrl}
-                  title={`Baca ${book.title}`}
-                  width="100%"
-                  height="460px"
-                  style={{ border: 'none', display: 'block' }}
-                  allowFullScreen
-                />
-              </div>
-            )}
-            {access?.verification === "google_books_api" && <p className="access-note">Status akses: {access.is_full_readable ? "Bacaan penuh tersedia" : access.viewability === "PARTIAL" ? "Pratinjau terbatas" : "Tidak ada pratinjau yang dikonfirmasi"}.</p>}
-            {access?.verification === "metadata_unavailable" && <p className="access-note">Status pratinjau belum bisa dicek. Coba buka halaman Google Books.</p>}
-            {!sourceUrl && !access?.source_url && <p className="unavailable">Tautan buku belum tersedia.</p>}
+            {!isPdf && access?.verification === "google_books_api" && <p className="access-note">Status akses: {access.is_full_readable ? "Bacaan penuh tersedia" : access.viewability === "PARTIAL" ? "Pratinjau terbatas" : "Tidak ada pratinjau yang dikonfirmasi"}.</p>}
+            {!isPdf && !sourceUrl && !access?.source_url && <p className="unavailable">Tautan buku belum tersedia.</p>}
           </section>
           <section>
             <h3>Kompetensi terkait</h3>

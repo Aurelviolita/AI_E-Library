@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { Book, OpenBook, Page } from "../types";
+import type { Book, OpenBook, Page, ReadBook } from "../types";
 import { fromCatalog, searchCatalog, type Health, type UserSession } from "../api";
 import { Cover } from "../components/Cover";
 import { SimulationSection } from "../components/SimulationSection";
@@ -8,12 +8,14 @@ import { SimulationSection } from "../components/SimulationSection";
 export function Dashboard({
   go,
   open,
+  readBook,
   session,
   targetRoleId,
   onTargetRoleChange
 }: {
   go: (p: Page) => void;
   open: OpenBook;
+  readBook?: ReadBook;
   health?: Health | null;
   session: UserSession;
   targetRoleId?: string;
@@ -90,6 +92,7 @@ export function Dashboard({
       <div id="rekomendasi-kompetensi">
         <SimulationSection
           open={open}
+          readBook={readBook}
           session={session}
           hideTopCallout={true}
           targetRoleId={targetRoleId}

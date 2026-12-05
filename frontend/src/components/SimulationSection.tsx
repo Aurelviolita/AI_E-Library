@@ -23,7 +23,7 @@ import {
 } from "../api";
 import { readLocalRLHistory } from "../pages/ProfilePage";
 import { Cover } from "./Cover";
-import type { OpenBook } from "../types";
+import type { OpenBook, ReadBook } from "../types";
 
 function loadSavedRatingsMap(username: string): Record<string, { score: number; note: string }> {
   const map: Record<string, { score: number; note: string }> = {};
@@ -38,11 +38,13 @@ function loadSavedRatingsMap(username: string): Record<string, { score: number; 
 
 export function SimulationSection({
   open,
+  readBook,
   session,
   targetRoleId,
   onTargetRoleChange
 }: {
   open: OpenBook;
+  readBook?: ReadBook;
   session: UserSession;
   hideTopCallout?: boolean;
   targetRoleId?: string;
@@ -759,7 +761,7 @@ export function SimulationSection({
                     <button
                       type="button"
                       className="btn btn-primary btn-xs"
-                      onClick={() => open(bookObj)}
+                      onClick={() => (readBook ? readBook(bookObj) : open(bookObj))}
                     >
                       Baca
                     </button>

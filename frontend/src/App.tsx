@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Book, Page } from "./types";
 import { BookModal } from "./components/BookModal";
+import { BookReader } from "./components/BookReader";
 import { Topbar } from "./components/Topbar";
 import { Sidebar } from "./components/Sidebar";
 import { Dashboard } from "./pages/Dashboard";
@@ -46,6 +47,12 @@ export default function App() {
   const mobileDialog = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<Book | null>(null);
+  const [readingBook, setReadingBook] = useState<Book | null>(null);
+
+  function openReader(book: Book) {
+    setSelected(null);
+    setReadingBook(book);
+  }
   const [catalogQuery, setCatalogQuery] = useState("");
   const [catalogVersion, setCatalogVersion] = useState(0);
   const [recommendationSearch, setRecommendationSearch] = useState<{ competency: Competency | null; version: number }>({ competency: null, version: 0 });
@@ -228,6 +235,7 @@ export default function App() {
               <Dashboard
                 go={navigate}
                 open={setSelected}
+                readBook={openReader}
                 health={health}
                 session={session}
                 targetRoleId={crossTargetRoleId}
@@ -249,7 +257,15 @@ export default function App() {
             )}
             {page === "mapping" && <Mapping onMapped={refreshHealth} />}
             {page === "catalog" && (
-              <Catalog key={catalogVersion} open={setSelected} query={catalogQuery} setQuery={setCatalogQuery} total={health?.catalog_books_count} />
+              <Catalog
+                key={catalogVersion}
+                open={setSelected}
+                readBook={openReader}
+                competencies={competencies}
+                query={catalogQuery}
+                setQuery={setCatalogQuery}
+                total={health?.catalog_books_count}
+              />
             )}
             {page === "profile" && (
               <ProfilePage
@@ -269,7 +285,21 @@ export default function App() {
           </footer>
         </main>
       </div>
-      {selected && <BookModal key={selected.id} book={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <BookModal
+          key={selected.id}
+          book={selected}
+          onClose={() => setSelected(null)}
+          onRead={openReader}
+        />
+      )}
+      {readingBook && (
+        <BookReader
+          key={`reader-${readingBook.id}`}
+          book={readingBook}
+          onClose={() => setReadingBook(null)}
+        />
+      )}
     </div>
   );
 }
