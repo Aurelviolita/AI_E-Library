@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  BookOpen,
   Briefcase,
   CheckSquare,
   Compass,
@@ -320,8 +319,8 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
         {/* LEFT PANEL: BRAND + OVERVIEW */}
         <aside className="login-aside">
           <div className="login-brand">
-            <div className="login-brand-icon" aria-hidden="true">
-              <BookOpen size={26} />
+            <div className="login-brand-icon login-brand-logo" aria-hidden="true">
+              <img src={`${import.meta.env.BASE_URL}logo.png?v=2`} alt="" />
             </div>
             <div>
               <h1>e-Library</h1>

@@ -9545,3 +9545,21 @@ summary {
     font-size: 12.5px;
   }
 }
+
+/* Custom Web Logo Tile (Sidebar & Login) */
+.brand-icon.brand-icon-logo,
+.login-brand-icon.login-brand-logo {
+  background: #ffffff;
+  padding: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 77, 67, 0.14);
+  box-shadow: 0 2px 8px rgba(15, 77, 67, 0.12);
+}
+
+.brand-icon.brand-icon-logo img,
+.login-brand-icon.login-brand-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}

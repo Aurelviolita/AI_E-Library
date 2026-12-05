@@ -110,6 +110,16 @@ app.mount(
 )
 
 
+@app.get("/{asset_name}.png", include_in_schema=False)
+def serve_public_png(asset_name: str):
+    if asset_name not in {"logo", "favicon", "apple-touch-icon", "og-image", "og-logo"}:
+        raise HTTPException(status_code=404, detail="Not found")
+    file_path = DASHBOARD_DIR / f"{asset_name}.png"
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(file_path, media_type="image/png")
+
+
 # =============================================================================
 # PYDANTIC SCHEMAS (REQUEST & RESPONSE MODELS)
 # =============================================================================
