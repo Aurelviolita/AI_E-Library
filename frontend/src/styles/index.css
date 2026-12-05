@@ -8575,3 +8575,121 @@ summary {
     transform: none !important;
   }
 }
+
+
+/* ==========================================================================
+   FIX: LOGIN / REGISTER GRID CONTAINMENT & MOBILE SKILL PICKER REFLOW
+   ========================================================================== */
+.login-split-shell {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+}
+
+.login-card,
+.login-form-panel,
+.login-form,
+.login-form .form-group,
+.skill-checklist-box,
+.skill-checklist-head,
+.custom-skill-scroll,
+.role-search-box {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.role-mode-switch {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.role-mode-btn {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.role-search-box input {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 920px) {
+  .login-split-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .login-card {
+    padding: 18px 14px 22px;
+  }
+
+  .role-mode-switch {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .role-mode-btn {
+    padding: 10px 8px;
+    font-size: 12px;
+    min-height: 44px;
+  }
+
+  .skill-checklist-box {
+    padding: 12px;
+  }
+
+  .custom-skill-scroll {
+    max-height: 280px;
+    padding-right: 2px;
+  }
+
+  .custom-skill-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .custom-skill-title strong {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .custom-skill-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  .mini-pill-btn {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .skill-check-top {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .job-match-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .btn-use-matched-role {
+    width: 100%;
+    min-height: 40px;
+    text-align: center;
+  }
+}
