@@ -9546,14 +9546,14 @@ summary {
   }
 }
 
-/* Custom Web Logo Tile (Sidebar & Login) */
+/* Custom Web Logo Icon Only (Transparent, No White Box) */
 .brand-icon.brand-icon-logo,
 .login-brand-icon.login-brand-logo {
-  background: #ffffff;
-  padding: 4px;
-  overflow: hidden;
-  border: 1px solid rgba(15, 77, 67, 0.14);
-  box-shadow: 0 2px 8px rgba(15, 77, 67, 0.12);
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .brand-icon.brand-icon-logo img,

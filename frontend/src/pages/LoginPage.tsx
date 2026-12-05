@@ -320,7 +320,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
         <aside className="login-aside">
           <div className="login-brand">
             <div className="login-brand-icon login-brand-logo" aria-hidden="true">
-              <img src={`${import.meta.env.BASE_URL}logo.png?v=2`} alt="" />
+              <img src={`${import.meta.env.BASE_URL}logo.png?v=3`} alt="" />
             </div>
             <div>
               <h1>e-Library</h1>

@@ -1,5 +1,5 @@
 export function Brand({ compact = false }: { compact?: boolean }) {
-  const logoSrc = `${import.meta.env.BASE_URL}logo.png?v=2`;
+  const logoSrc = `${import.meta.env.BASE_URL}logo.png?v=3`;
   return (
     <div className="brand">
       <div className="brand-icon brand-icon-logo">
