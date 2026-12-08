@@ -12,9 +12,11 @@ import { useEffect, useState } from "react";
 import {
   fromSimulationBook,
   getSimulationRecommendation,
+  IS_STATIC_MODE,
   type SimulationResult,
   type UserSession
 } from "../api";
+import { staticGetUserRLHistory } from "../staticEngine";
 import { Cover } from "../components/Cover";
 import { Heading } from "../components/PageHeading";
 import type { OpenBook, Page } from "../types";
@@ -53,7 +55,27 @@ export function ProfilePage({
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [rlHistory] = useState<LocalRLRating[]>(() => readLocalRLHistory(session.username));
+  const [rlHistory, setRlHistory] = useState<LocalRLRating[]>(() => readLocalRLHistory(session.username));
+
+  useEffect(() => {
+    if (!IS_STATIC_MODE) return;
+    let active = true;
+    staticGetUserRLHistory(session.id)
+      .then((remote) => {
+        if (!active || remote.length === 0) return;
+        setRlHistory((prev) => {
+          const seen = new Set(remote.map((r) => `${r.book_id}:${r.competency_id}`));
+          const merged = [...remote, ...prev.filter((p) => !seen.has(`${p.book_id}:${p.competency_id}`))];
+          return merged.slice(0, 50);
+        });
+      })
+      .catch(() => {
+        // Fallback to local history
+      });
+    return () => {
+      active = false;
+    };
+  }, [session.id]);
 
   useEffect(() => {
     const controller = new AbortController();

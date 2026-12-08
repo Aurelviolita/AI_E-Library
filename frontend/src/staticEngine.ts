@@ -1,4 +1,5 @@
 import { catalogGroups, type CatalogGroup } from "./data/categories";
+import { IS_SUPABASE_ENABLED, supabase } from "./lib/supabase";
 import type {
   AdminOverviewResponse,
   BookAccess,
@@ -137,6 +138,112 @@ function writeRLFeedback(items: StoredRLFeedback[]) {
   } catch {
     // Ignore storage errors
   }
+}
+
+type SupabaseUserRow = {
+  id: string;
+  username: string;
+  name: string;
+  auth_json: Omit<UserSession, "session_token">;
+  profile_json: SimulationProfile;
+  created_at: string;
+};
+
+type SupabaseRLRow = {
+  id: number;
+  user_id: string;
+  competency_id: string;
+  competency_name: string;
+  book_id: string;
+  book_title: string;
+  rating: number;
+  reward: number;
+  created_at: string;
+};
+
+function upsertLocalRegisteredCache(auth: Omit<UserSession, "session_token">, profile: SimulationProfile) {
+  const existing = readRegisteredRecords().filter((r) => r.profile.id !== profile.id);
+  writeRegisteredRecords([{ auth: { ...auth, demo_pass: "" }, profile }, ...existing]);
+}
+
+async function fetchSupabaseRegisteredRecords(): Promise<StoredRegisteredRecord[]> {
+  if (!IS_SUPABASE_ENABLED || !supabase) return [];
+  const { data, error } = await supabase
+    .from("elibrary_users")
+    .select("id, username, name, auth_json, profile_json, created_at")
+    .order("created_at", { ascending: false });
+  if (error || !Array.isArray(data)) return [];
+  return (data as SupabaseUserRow[]).map((row) => ({
+    auth: { ...row.auth_json, demo_pass: "" },
+    profile: row.profile_json,
+  }));
+}
+
+async function fetchSupabaseProfileById(userId: string): Promise<SimulationProfile | null> {
+  if (!IS_SUPABASE_ENABLED || !supabase) return null;
+  const { data, error } = await supabase
+    .from("elibrary_users")
+    .select("auth_json, profile_json")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as Pick<SupabaseUserRow, "auth_json" | "profile_json">;
+  if (row.auth_json && row.profile_json) {
+    upsertLocalRegisteredCache(row.auth_json, row.profile_json);
+    return row.profile_json;
+  }
+  return null;
+}
+
+async function fetchSupabaseRLFeedback(limit = 50): Promise<StoredRLFeedback[]> {
+  if (!IS_SUPABASE_ENABLED || !supabase) return [];
+  const { data, error } = await supabase
+    .from("elibrary_rl_feedback")
+    .select("id, user_id, competency_id, competency_name, book_id, book_title, rating, reward, created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error || !Array.isArray(data)) return [];
+  return (data as SupabaseRLRow[]).map((row) => ({
+    timestamp: row.created_at,
+    recommendation_id: `sb_${row.id}`,
+    algorithm: "linucb",
+    competency_id: row.competency_id,
+    competency_name: row.competency_name,
+    book_id: String(row.book_id),
+    rating: Number(row.rating),
+    reward: Number(row.reward),
+    user_id: row.user_id,
+  }));
+}
+
+export async function staticGetUserRLHistory(userId: string): Promise<
+  {
+    book_id: string;
+    title: string;
+    competency_id: string;
+    competency_name: string;
+    rating: number;
+    reward: number;
+    rated_at: string;
+  }[]
+> {
+  if (!IS_SUPABASE_ENABLED || !supabase) return [];
+  const { data, error } = await supabase
+    .from("elibrary_rl_feedback")
+    .select("book_id, book_title, competency_id, competency_name, rating, reward, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error || !Array.isArray(data)) return [];
+  return (data as Omit<SupabaseRLRow, "id" | "user_id">[]).map((row) => ({
+    book_id: String(row.book_id),
+    title: row.book_title || String(row.book_id),
+    competency_id: row.competency_id,
+    competency_name: row.competency_name,
+    rating: Number(row.rating),
+    reward: Number(row.reward),
+    rated_at: row.created_at,
+  }));
 }
 
 function googleVolumeId(url?: string | null): string | null {
@@ -422,24 +529,61 @@ export async function staticLogin(username: string, password: string) {
       (cand.aliases || []).some((a) => a.toLowerCase() === u),
   );
 
-  if (!found) {
-    const reg = readRegisteredRecords().find((r) => r.auth.username.toLowerCase() === u);
-    if (reg) found = reg.auth;
+  if (found) {
+    if ((password || "") !== found.demo_pass) {
+      throw new Error("Password salah. Periksa kembali username dan password Anda.");
+    }
+    const { demo_pass: _p, aliases: _a, ...clean } = found;
+    return {
+      status: "success",
+      session_token: `session-${clean.id}`,
+      user: clean,
+    };
   }
 
-  if (!found) {
-    throw new Error("Akun tidak ditemukan. Periksa kembali email/username Anda atau daftar akun pegawai baru.");
-  }
-  if ((password || "") !== found.demo_pass) {
-    throw new Error("Password salah. Periksa kembali username dan password Anda.");
+  if (IS_SUPABASE_ENABLED && supabase) {
+    const { data, error } = await supabase.rpc("login_elibrary_user", {
+      p_username: u,
+      p_password: password || "",
+    });
+    if (error) {
+      throw new Error("Gagal terhubung ke server autentikasi Supabase. Coba lagi.");
+    }
+    const res = data as {
+      status?: string;
+      auth_json?: Omit<UserSession, "session_token">;
+      profile_json?: SimulationProfile;
+    } | null;
+
+    if (res?.status === "ok" && res.auth_json) {
+      if (res.profile_json) {
+        upsertLocalRegisteredCache(res.auth_json, res.profile_json);
+      }
+      return {
+        status: "success",
+        session_token: `session-${res.auth_json.id}`,
+        user: res.auth_json,
+      };
+    }
+    if (res?.status === "invalid_password") {
+      throw new Error("Password salah. Periksa kembali username dan password Anda.");
+    }
   }
 
-  const { demo_pass: _p, aliases: _a, ...clean } = found;
-  return {
-    status: "success",
-    session_token: `session-${clean.id}`,
-    user: clean,
-  };
+  const reg = readRegisteredRecords().find((r) => r.auth.username.toLowerCase() === u && r.auth.demo_pass);
+  if (reg) {
+    if ((password || "") !== reg.auth.demo_pass) {
+      throw new Error("Password salah. Periksa kembali username dan password Anda.");
+    }
+    const { demo_pass: _p, aliases: _a, ...clean } = reg.auth;
+    return {
+      status: "success",
+      session_token: `session-${clean.id}`,
+      user: clean,
+    };
+  }
+
+  throw new Error("Akun tidak ditemukan. Periksa kembali email/username Anda atau daftar akun pegawai baru.");
 }
 
 export async function staticRegister(payload: RegisterPayload) {
@@ -451,7 +595,9 @@ export async function staticRegister(payload: RegisterPayload) {
     for (const a of u.aliases || []) reserved.add(a.toLowerCase());
   }
   const existing = readRegisteredRecords();
-  for (const r of existing) reserved.add(r.auth.username.toLowerCase());
+  if (!IS_SUPABASE_ENABLED) {
+    for (const r of existing) reserved.add(r.auth.username.toLowerCase());
+  }
   if (reserved.has(uname)) {
     throw new Error(`Username '${uname}' sudah terdaftar. Gunakan username lain.`);
   }
@@ -526,7 +672,7 @@ export async function staticRegister(payload: RegisterPayload) {
     })),
   };
 
-  const authUser: StaticAuthUser = {
+  const cleanAuth: Omit<UserSession, "session_token"> = {
     id: uid,
     username: uname,
     name: payload.name.trim(),
@@ -538,15 +684,43 @@ export async function staticRegister(payload: RegisterPayload) {
     top_gap_summary: profile.top_gap_summary,
     job_role_id: payload.job_role_id,
     unit_kerja: role?.unit_kerja || "Mandiri",
+  };
+
+  if (IS_SUPABASE_ENABLED && supabase) {
+    const { error } = await supabase.rpc("register_elibrary_user", {
+      p_id: uid,
+      p_username: uname,
+      p_name: payload.name.trim(),
+      p_password: payload.password,
+      p_auth_json: cleanAuth,
+      p_profile_json: profile,
+    });
+    if (error) {
+      const msg = (error.message || "").toLowerCase();
+      if (error.code === "23505" || msg.includes("duplicate") || msg.includes("unique")) {
+        throw new Error(`Username '${uname}' sudah terdaftar. Gunakan username lain.`);
+      }
+      throw new Error(error.message || "Gagal menyimpan akun ke database Supabase.");
+    }
+    upsertLocalRegisteredCache(cleanAuth, profile);
+    return {
+      status: "success",
+      session_token: `session-${uid}`,
+      user: cleanAuth,
+      profile,
+    };
+  }
+
+  const authUser: StaticAuthUser = {
+    ...cleanAuth,
     demo_pass: payload.password,
   };
 
   writeRegisteredRecords([...existing, { auth: authUser, profile }]);
-  const { demo_pass: _p, ...clean } = authUser;
   return {
     status: "success",
     session_token: `session-${uid}`,
-    user: clean,
+    user: cleanAuth,
     profile,
   };
 }
@@ -604,9 +778,12 @@ export async function staticGetSimulationRecommendation(
   const bookMap = makeBookMap(catalog);
   const compNames = new Map(boot.competencies.map((c) => [c.competency_id, c.competency_name]));
 
-  const profile =
+  let profile =
     boot.simulation_profiles.find((p) => p.id === userId) ||
     readRegisteredRecords().find((r) => r.profile.id === userId)?.profile;
+  if (!profile && IS_SUPABASE_ENABLED) {
+    profile = (await fetchSupabaseProfileById(userId)) || undefined;
+  }
   if (!profile) throw new Error(`Profil simulasi tidak ditemukan: ${userId}`);
 
   const careerMode = profile.career_mode;
@@ -868,22 +1045,52 @@ export async function staticRateBookRL(payload: {
   user_id?: string;
   algorithm?: string;
 }) {
-  const boot = await loadBootstrap();
+  const [boot, catalog] = await Promise.all([loadBootstrap(), loadCatalog()]);
   const compName =
     boot.competencies.find((c) => c.competency_id === payload.competency_id)?.competency_name ||
     payload.competency_id;
+  const bookTitle =
+    catalog.find((b) => String(b.book_id) === String(payload.book_id))?.judul || String(payload.book_id);
   const userId = payload.user_id || "anon";
-  const existing = readRLFeedback();
-  const dup = existing.some(
-    (e) =>
-      e.user_id === userId &&
-      String(e.book_id) === String(payload.book_id) &&
-      e.competency_id === payload.competency_id,
-  );
-  if (dup) {
-    throw new Error("Rating untuk buku dan kompetensi ini sudah tercatat.");
-  }
   const reward = Number(((payload.rating - 1) / 4).toFixed(2));
+
+  if (IS_SUPABASE_ENABLED && supabase) {
+    const { data: existingRows } = await supabase
+      .from("elibrary_rl_feedback")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("book_id", String(payload.book_id))
+      .eq("competency_id", payload.competency_id)
+      .limit(1);
+    if (existingRows && existingRows.length > 0) {
+      throw new Error("Rating untuk buku dan kompetensi ini sudah tercatat.");
+    }
+    const { error } = await supabase.from("elibrary_rl_feedback").insert({
+      user_id: userId,
+      competency_id: payload.competency_id,
+      competency_name: compName,
+      book_id: String(payload.book_id),
+      book_title: bookTitle,
+      rating: payload.rating,
+      reward,
+    });
+    if (error) {
+      throw new Error("Gagal menyimpan rating ke Supabase. Coba lagi.");
+    }
+  } else {
+    const existing = readRLFeedback();
+    const dup = existing.some(
+      (e) =>
+        e.user_id === userId &&
+        String(e.book_id) === String(payload.book_id) &&
+        e.competency_id === payload.competency_id,
+    );
+    if (dup) {
+      throw new Error("Rating untuk buku dan kompetensi ini sudah tercatat.");
+    }
+  }
+
+  const existingLocal = readRLFeedback();
   const next: StoredRLFeedback[] = [
     {
       timestamp: new Date().toISOString(),
@@ -896,7 +1103,7 @@ export async function staticRateBookRL(payload: {
       reward,
       user_id: userId,
     },
-    ...existing,
+    ...existingLocal,
   ];
   writeRLFeedback(next.slice(0, 100));
   return {
@@ -908,9 +1115,13 @@ export async function staticRateBookRL(payload: {
 }
 
 export async function staticGetAdminOverview(): Promise<AdminOverviewResponse> {
-  const base = await loadAdminOverviewBase();
-  const regs = readRegisteredRecords();
-  const rlEvents = readRLFeedback();
+  const [base, sbRegs, sbRl] = await Promise.all([
+    loadAdminOverviewBase(),
+    fetchSupabaseRegisteredRecords(),
+    fetchSupabaseRLFeedback(50),
+  ]);
+  const regs = IS_SUPABASE_ENABLED ? sbRegs : readRegisteredRecords();
+  const rlEvents = IS_SUPABASE_ENABLED ? sbRl : readRLFeedback();
 
   const extraUsers = regs.map(({ auth, profile }) => ({
     id: profile.id,
@@ -930,20 +1141,48 @@ export async function staticGetAdminOverview(): Promise<AdminOverviewResponse> {
   const combinedUsers = [...base.users, ...extraUsers];
   const combinedFeedback = [...rlEvents, ...base.rl_recent_feedback].slice(0, 25);
 
+  const scenCounts: Record<string, number> = { single_gap: 0, multi_gap: 0, zero_gap: 0 };
+  let totalActiveGaps = 0;
+  for (const u of combinedUsers) {
+    if (u.scenario_type in scenCounts) scenCounts[u.scenario_type] += 1;
+    totalActiveGaps += u.gap_count;
+  }
+
   return {
     ...base,
     kpis: {
       ...base.kpis,
       total_users: combinedUsers.length,
       registered_users: extraUsers.length,
+      total_active_gaps: totalActiveGaps,
       total_rl_feedback: base.kpis.total_rl_feedback + rlEvents.length,
     },
+    scenario_distribution: base.scenario_distribution.map((s) => ({
+      ...s,
+      count: scenCounts[s.key] ?? s.count,
+    })),
     users: combinedUsers,
     rl_recent_feedback: combinedFeedback,
   };
 }
 
 export async function staticDeleteRegisteredUser(userId: string) {
+  if (IS_SUPABASE_ENABLED && supabase) {
+    const { data, error } = await supabase
+      .from("elibrary_users")
+      .delete()
+      .eq("id", userId)
+      .select("id");
+    if (error) {
+      throw new Error("Gagal menghapus akun dari Supabase.");
+    }
+    if (!data || data.length === 0) {
+      throw new Error("Akun registrasi tidak ditemukan atau merupakan akun bawaan.");
+    }
+    writeRegisteredRecords(readRegisteredRecords().filter((r) => r.profile.id !== userId));
+    return { status: "success", deleted_user_id: userId };
+  }
+
   const existing = readRegisteredRecords();
   const next = existing.filter((r) => r.profile.id !== userId);
   if (next.length === existing.length) {
@@ -959,6 +1198,9 @@ export async function staticRunRLBenchmark() {
 }
 
 export async function staticResetRL() {
+  if (IS_SUPABASE_ENABLED && supabase) {
+    await supabase.from("elibrary_rl_feedback").delete().gte("id", 0);
+  }
   writeRLFeedback([]);
   return { status: "success", total_feedback_events: 0 };
 }
