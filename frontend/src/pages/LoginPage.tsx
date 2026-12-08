@@ -5,7 +5,6 @@ import {
   Compass,
   Eye,
   EyeOff,
-  Library,
   Lock,
   Search,
   SlidersHorizontal,
@@ -24,24 +23,6 @@ import {
   type JobRoleMatch,
   type UserSession
 } from "../api";
-
-const PORTAL_HIGHLIGHTS = [
-  {
-    icon: Library,
-    title: "973 Buku Terkurasi",
-    desc: "Koleksi referensi manajemen, layanan jaminan kesehatan, hukum, keuangan, dan teknologi informasi."
-  },
-  {
-    icon: Briefcase,
-    title: "Standar Jabatan",
-    desc: "Pemetaan kompetensi mengacu langsung pada matriks kompetensi fungsional teknis."
-  },
-  {
-    icon: Compass,
-    title: "Pemetaan Gap & Pengayaan",
-    desc: "Rekomendasi bacaan disesuaikan dengan kebutuhan jabatan aktif maupun rencana pengembangan mandiri."
-  }
-];
 
 export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void }) {
   const [authTab, setAuthTab] = useState<"login" | "register">("login");
@@ -332,25 +313,6 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
             Portal kurasi literatur ilmiah, regulasi kesehatan, dan modul pengembangan kompetensi.
           </p>
 
-          <div className="login-aside-section">
-            <div className="login-aside-head">
-              <span className="login-aside-caption">CAKUPAN PUSTAKA</span>
-            </div>
-            <ul className="login-feature-list">
-              {PORTAL_HIGHLIGHTS.map(({ icon: Icon, title, desc }) => (
-                <li key={title} className="login-feature-item">
-                  <div className="login-feature-icon" aria-hidden="true">
-                    <Icon size={16} />
-                  </div>
-                  <div>
-                    <strong>{title}</strong>
-                    <p>{desc}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-
           <p className="login-aside-footer">
             Masuk menggunakan akun pegawai terdaftar, atau buat akun baru pada tab pendaftaran untuk menyusun rencana bacaan sesuai jabatan Anda.
           </p>
@@ -632,15 +594,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                                     <div className="skill-check-content">
                                       <div className="skill-check-top">
                                         <strong>{skill.competency_name}</strong>
-                                        <span className="skill-target-badge">
-                                          Target Level {skill.required_level}/5
-                                        </span>
                                       </div>
-                                      <span className={`skill-gap-preview ${checked ? "ok" : "gap"}`}>
-                                        {checked
-                                          ? "✓ Sudah dikuasai (Gap 0)"
-                                          : `○ Belum dikuasai → Jadi Gap ${skill.required_level}`}
-                                      </span>
                                     </div>
                                   </label>
                                 );
@@ -649,7 +603,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                             <div className="skill-checklist-summary">
                               <span>Dikuasai: <strong>{masteredCount}</strong></span>
                               <span>•</span>
-                              <span>Menjadi Gap Belajar: <strong>{gapPreviewCount}</strong></span>
+                              <span>Perlu Dipelajari: <strong>{gapPreviewCount}</strong></span>
                             </div>
                           </>
                         )}
@@ -663,7 +617,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
                         <SlidersHorizontal size={15} /> Pilih Skill
                       </span>
                       <small>
-                        Tandai skill yang <strong>Sudah Dikuasai</strong> (untuk dicocokkan ke jabatan/upskilling) atau <strong>Ingin Dipelajari</strong> (langsung jadi Gap Belajar).
+                        Tandai skill yang <strong>Sudah Dikuasai</strong> (untuk dicocokkan ke jabatan/upskilling) atau <strong>Ingin Dipelajari</strong> (langsung masuk daftar belajar).
                       </small>
                     </div>
 

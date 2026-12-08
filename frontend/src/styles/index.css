@@ -3929,8 +3929,9 @@ body:has(.mobile-dialog[open]) { overflow: hidden; }
 
 .skill-check-item {
   display: flex !important;
-  align-items: flex-start !important;
+  align-items: center !important;
   gap: 10px !important;
+  min-height: 44px;
   padding: 10px 12px;
   background: #ffffff;
   border: 1.5px solid var(--line);
@@ -3951,7 +3952,7 @@ body:has(.mobile-dialog[open]) { overflow: hidden; }
 .skill-check-item input[type="checkbox"] {
   width: 17px;
   height: 17px;
-  margin-top: 2px;
+  margin-top: 0;
   accent-color: var(--teal);
   flex-shrink: 0;
   cursor: pointer;

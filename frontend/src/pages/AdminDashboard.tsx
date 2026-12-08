@@ -212,7 +212,7 @@ export function AdminDashboard({
             {tab === "overview"
               ? "Ringkasan & Grafik SDM"
               : tab === "users"
-                ? "Data Karyawan & Status Gap"
+                ? "Data Karyawan & Status Kompetensi"
                 : tab === "roles"
                   ? "Jabatan"
                   : "Evaluasi AI & Reinforcement Learning"}
@@ -330,23 +330,23 @@ export function AdminDashboard({
               title="Kesiapan Skill Seluruh Karyawan"
               subtitle="Perbandingan jumlah karyawan yang sudah memenuhi standar vs yang masih perlu belajar"
               centerLabel="Total User"
-              insight={`Saat ini ada ${needLearningCnt} dari ${data.kpis.total_users} karyawan yang masih punya kekurangan skill (Gap), dan ${zeroCnt} karyawan sudah lengkap seluruh skill wajibnya (tinggal pengayaan).`}
+              insight={`Saat ini ada ${needLearningCnt} dari ${data.kpis.total_users} karyawan yang masih perlu meningkatkan skill, dan ${zeroCnt} karyawan sudah memenuhi seluruh skill wajibnya (tinggal pengayaan).`}
               segments={[
                 {
                   key: "single_gap",
-                  label: "Kurang 1 Skill (Single Gap)",
+                  label: "Kurang 1 Skill",
                   count: singleCnt,
                   color: "#d97706"
                 },
                 {
                   key: "multi_gap",
-                  label: "Kurang Banyak Skill (Multi-Gap)",
+                  label: "Kurang Banyak Skill",
                   count: multiCnt,
                   color: "#dc2626"
                 },
                 {
                   key: "zero_gap",
-                  label: "Sudah Lengkap (0 Gap / Pengayaan)",
+                  label: "Sudah Lengkap (Pengayaan)",
                   count: zeroCnt,
                   color: "#0f766e"
                 }
@@ -355,7 +355,7 @@ export function AdminDashboard({
 
             <VerticalColumnChart
               title="Skill yang Paling Banyak Kurang di Karyawan"
-              subtitle="Semakin tinggi batangnya, semakin sering skill ini dibutuhkan untuk menutup Gap"
+              subtitle="Semakin tinggi batangnya, semakin sering skill ini dibutuhkan karyawan"
               yAxisLabel="Jumlah Orang"
               insight={
                 data.top_gap_competencies.length > 0
@@ -363,13 +363,13 @@ export function AdminDashboard({
                       .slice(0, 3)
                       .map((c) => `${c.competency_name} (rata-rata kurang ${c.avg_gap} level)`)
                       .join(", ")}.`
-                  : "Belum ada gap kompetensi yang tercatat."
+                  : "Belum ada kebutuhan peningkatan kompetensi yang tercatat."
               }
               items={data.top_gap_competencies.slice(0, 6).map((item) => ({
                 label: item.competency_name,
                 shortLabel: item.competency_name,
                 value: item.affected_users,
-                valueText: `${item.affected_users} org (Gap ${item.avg_gap})`,
+                valueText: `${item.affected_users} org (Kurang ${item.avg_gap})`,
                 color: item.avg_gap >= 3 ? "#dc2626" : "#d97706"
               }))}
             />
@@ -391,7 +391,7 @@ export function AdminDashboard({
         <section className="admin-panel-card">
           <div className="admin-panel-toolbar">
             <div>
-              <h3>Daftar Karyawan &amp; Status Gap ({filteredUsers.length} Pengguna)</h3>
+              <h3>Daftar Karyawan &amp; Status Kompetensi ({filteredUsers.length} Pengguna)</h3>
               <p>Klik <strong>Lihat Detail</strong> untuk memeriksa perbandingan nilai saat ini vs target jabatan (1–5) pada setiap karyawan.</p>
             </div>
             <div className="admin-roles-filters">
@@ -404,7 +404,7 @@ export function AdminDashboard({
                   onChange={(e) => setUserSearch(e.target.value)}
                 />
               </div>
-              <div className="admin-pill-filters" role="group" aria-label="Filter status gap karyawan">
+              <div className="admin-pill-filters" role="group" aria-label="Filter status kompetensi karyawan">
                 <button
                   type="button"
                   className={`gap-filter-pill ${userStatusFilter === "all" ? "active" : ""}`}
@@ -417,7 +417,7 @@ export function AdminDashboard({
                   className={`gap-filter-pill ${userStatusFilter === "gap" ? "active" : ""}`}
                   onClick={() => setUserStatusFilter("gap")}
                 >
-                  Ada Gap
+                  Perlu Belajar
                 </button>
                 <button
                   type="button"
@@ -437,7 +437,7 @@ export function AdminDashboard({
                   <th>Karyawan</th>
                   <th>Jabatan Aktif</th>
                   <th>Asal Akun</th>
-                  <th>Status Gap</th>
+                  <th>Status Kompetensi</th>
                   <th>Ringkasan Skill</th>
                   <th>Aksi</th>
                 </tr>
@@ -472,7 +472,7 @@ export function AdminDashboard({
                           <span className="skill-target-badge">{u.scenario_badge}</span>
                         </td>
                         <td>
-                          <strong>{u.gap_count} Kurang (Gap)</strong> · {u.mastered_count} Sudah Bisa
+                          <strong>{u.gap_count} Perlu Belajar</strong> · {u.mastered_count} Sudah Bisa
                         </td>
                         <td>
                           <div className="admin-row-actions">

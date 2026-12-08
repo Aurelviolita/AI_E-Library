@@ -257,7 +257,7 @@ function mergeWeightedGaps(
           kategori: b.kategori,
           target_competency_id: g.competency_id,
           target_competency_name: g.competency_name,
-          reason: `Rekomendasi prioritas untuk menutup Gap ${g.gap} pada kompetensi ${g.competency_name}: aktual ${g.current_level} menuju ${g.required_level}.`,
+          reason: `Rekomendasi prioritas untuk kompetensi ${g.competency_name}: aktual ${g.current_level} menuju ${g.required_level}.`,
           personalized_score: personalized,
           score: b.score,
           raw_score: b.score,
@@ -476,7 +476,7 @@ export async function staticRegister(payload: RegisterPayload) {
         required_level: req,
         importance: sk.importance || 4,
         gap,
-        priority_label: gap > 0 ? `Gap ${gap}` : "Sudah Terpenuhi (Gap 0)",
+        priority_label: gap > 0 ? `Kurang ${gap}` : "Sudah Terpenuhi",
         notes: gap > 0 ? `Aktual ${cur} menuju ${req}.` : "Sudah terpenuhi.",
       });
     }
@@ -492,7 +492,7 @@ export async function staticRegister(payload: RegisterPayload) {
         required_level: req,
         importance: 4,
         gap,
-        priority_label: gap > 0 ? `Gap ${gap}` : "Sudah Terpenuhi (Gap 0)",
+        priority_label: gap > 0 ? `Kurang ${gap}` : "Sudah Terpenuhi",
         notes: gap > 0 ? `Aktual ${cur} menuju ${req}.` : "Sudah terpenuhi.",
       });
     }
@@ -511,10 +511,10 @@ export async function staticRegister(payload: RegisterPayload) {
     current_role: roleName,
     target_role: `Standar ${roleName}`,
     scenario_type: scenarioType,
-    scenario_badge: gapCount === 0 ? "Gap 0 · Pengayaan" : `${gapCount} Gap`,
+    scenario_badge: gapCount === 0 ? "Terpenuhi · Pengayaan" : `${gapCount} Perlu Belajar`,
     scenario_title: roleName,
     narrative: `Profil kompetensi untuk ${payload.name.trim()} (${roleName}).`,
-    top_gap_summary: gapCount > 0 ? `${gapCount} kompetensi perlu ditingkatkan.` : "Seluruh kompetensi terpenuhi (Gap 0).",
+    top_gap_summary: gapCount > 0 ? `${gapCount} kompetensi perlu ditingkatkan.` : "Seluruh kompetensi terpenuhi.",
     assessments,
     upskilling_tracks: assessments.slice(0, 3).map((a) => ({
       competency_id: a.competency_id,
@@ -631,7 +631,7 @@ export async function staticGetSimulationRecommendation(
           required_level: s.required_level,
           importance: s.importance || 5,
           gap,
-          priority_label: gap > 0 ? `Gap ${gap}` : "Sudah Terpenuhi (Gap 0)",
+          priority_label: gap > 0 ? `Kurang ${gap}` : "Sudah Terpenuhi",
           notes: gap > 0 ? `Kompetensi lintas bidang untuk ${targetRole.jabatan}.` : "Sudah terpenuhi.",
         };
       })
@@ -677,8 +677,8 @@ export async function staticGetSimulationRecommendation(
           role_id: profile.job_role_id || "ROLE_327",
           jabatan: profile.current_role,
           pangkat: "Asisten Deputi",
-          level_summary: "Aktual: 4 (Gap 0)",
-          connector_label: `Gap ${maxGap}`,
+          level_summary: "Aktual: 4 (Terpenuhi)",
+          connector_label: maxGap > 0 ? `Target Level ${maxReq}` : "Terpenuhi",
           is_current: true,
           is_target: false,
         },
@@ -687,7 +687,7 @@ export async function staticGetSimulationRecommendation(
           role_id: targetRole.role_id,
           jabatan: targetRole.jabatan,
           pangkat: targetRole.pangkat || "General Manager",
-          level_summary: gaps.length ? `Naik ke ${maxReq}` : "Terpenuhi (Gap 0)",
+          level_summary: gaps.length ? `Naik ke ${maxReq}` : "Terpenuhi",
           is_current: false,
           is_target: true,
         },
@@ -780,7 +780,7 @@ export async function staticGetSimulationRecommendation(
         target_competency_name: track.competency_name,
         enrichment_group: track.group || "Pengayaan Inti",
         topic_label: track.topic,
-        reason: `${track.group || "Pengayaan Inti"} (Gap 0): ${track.description || track.topic}`,
+        reason: `${track.group || "Pengayaan Inti"}: ${track.description || track.topic}`,
         personalized_score: b.score,
         score: b.score,
         raw_score: b.score,
@@ -829,7 +829,7 @@ export async function staticGetSimulationRecommendation(
       priority: 0,
     })),
     books: selected.slice(0, topK).map((b, idx) => ({ ...b, rank: idx + 1 })),
-    summary_note: "Seluruh kompetensi terpenuhi (Gap 0).",
+    summary_note: "Seluruh kompetensi terpenuhi.",
   };
 }
 

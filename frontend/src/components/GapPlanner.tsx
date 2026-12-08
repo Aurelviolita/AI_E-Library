@@ -331,7 +331,7 @@ export function GapPlanner({
         : careerMode === "full_roadmap"
           ? "Roadmap Jabatan Lengkap hingga Puncak"
           : careerMode === "enrichment"
-            ? "Gap 0 · Mode Pengayaan Inti & Strategis"
+            ? "Mode Pengayaan Inti & Strategis"
             : "Naik Jabatan Lintas Bidang";
 
     return (
@@ -421,7 +421,7 @@ export function GapPlanner({
                       <strong>{step.jabatan}</strong>
                     </div>
                     {i < roadmap.length - 1 && (
-                      <span className="roadmap-connector" aria-label={step.connector_label || "Gap 0"}>
+                      <span className="roadmap-connector" aria-label={step.connector_label || "Menuju program lanjutan"}>
                         {step.connector_label && (
                           <span className="roadmap-connector-pill is-zero">{step.connector_label}</span>
                         )}
@@ -478,7 +478,7 @@ export function GapPlanner({
                       <span className="roadmap-connector" aria-label={step.connector_label || "Menuju jabatan tujuan"}>
                         {step.connector_label && (
                           <span
-                            className={`roadmap-connector-pill ${step.connector_label === "Gap 0" ? "is-zero" : ""}`}
+                            className={`roadmap-connector-pill ${step.connector_label === "Terpenuhi" ? "is-zero" : ""}`}
                           >
                             {step.connector_label}
                           </span>
@@ -561,12 +561,12 @@ export function GapPlanner({
                 }`}
               >
                 {careerMode === "single_step"
-                  ? "Gap 2 · Procurement"
+                  ? "Fokus · Procurement"
                   : careerMode === "full_roadmap"
-                    ? "Gap 3 · Negotiation Skill"
+                    ? "Fokus · Negotiation Skill"
                     : careerMode === "enrichment"
-                      ? "Gap 0 · Semua Terpenuhi"
-                      : `${simResult?.gap_count ?? 0} Kompetensi · Gap ${Math.max(0, ...(simResult?.target_assessments?.map((t) => t.gap) ?? [0]))}`}
+                      ? "Semua Terpenuhi"
+                      : `${simResult?.gap_count ?? 0} Kompetensi Perlu Ditingkatkan`}
               </span>
             </div>
 
@@ -584,7 +584,7 @@ export function GapPlanner({
                     <div className="career-gap-card-top">
                       <strong>{g.competency_name}</strong>
                       <span className={`gap-badge ${g.gap > 0 ? "gap-positive" : "gap-zero"}`}>
-                        {g.gap > 0 ? `Gap ${g.gap}${isFocused ? " · Aktif" : ""}` : "Terpenuhi ✓"}
+                        {g.gap > 0 ? (isFocused ? "Prioritas · Aktif" : `Kurang ${g.gap}`) : "Terpenuhi ✓"}
                       </span>
                     </div>
                     <div className="career-gap-levels">
@@ -666,7 +666,7 @@ export function GapPlanner({
       <div className="career-planner-head">
         <div>
           <span className="step-label">SIMULASI NAIK JABATAN OTOMATIS</span>
-          <h2>Hitung Gap &amp; Rekomendasi Menuju Jabatan Tujuan</h2>
+          <h2>Analisis Kompetensi &amp; Rekomendasi Menuju Jabatan Tujuan</h2>
           <p className="career-planner-sub">
             Sistem membandingkan level kompetensi Anda saat ini secara otomatis terhadap standar jabatan tujuan, lalu menyusun rekomendasi prioritas.
           </p>
@@ -786,7 +786,7 @@ export function GapPlanner({
                 <div className="career-gap-card-top">
                   <strong>{g.competency_name}</strong>
                   <span className={`gap-badge ${g.gap > 0 ? "gap-positive" : "gap-zero"}`}>
-                    {g.gap > 0 ? `Gap ${g.gap}` : "Terpenuhi ✓"}
+                    {g.gap > 0 ? `Kurang ${g.gap}` : "Terpenuhi ✓"}
                   </span>
                 </div>
                 <div className="career-gap-levels">
@@ -827,7 +827,7 @@ export function GapPlanner({
       {planLoading ? (
         <div className="simulation-loading">
           <div className="spinner" />
-          <p>Menyusun rekomendasi untuk menutup gap jabatan tujuan...</p>
+          <p>Menyusun rekomendasi untuk memenuhi standar jabatan tujuan...</p>
         </div>
       ) : customPlan && customPlan.books.length > 0 ? (
         <div className="career-books-block">

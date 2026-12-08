@@ -278,7 +278,7 @@ export function SimulationSection({
               >
                 <strong>{a.competency_name}</strong>
                 <span>
-                  {a.current_level}/{a.required_level} {hasGap ? `· Gap ${a.gap}` : "✓"}
+                  {a.current_level}/{a.required_level}{hasGap ? "" : " ✓"}
                 </span>
               </button>
             ) : (
@@ -288,8 +288,8 @@ export function SimulationSection({
               >
                 <strong>{a.competency_name}</strong>
                 <span>
-                  {a.current_level}/{a.required_level}{" "}
-                  {hasGap ? `· Gap ${a.gap}${isFocusGap ? " (Prioritas)" : ""}` : "✓"}
+                  {a.current_level}/{a.required_level}
+                  {hasGap ? (isFocusGap ? " · Prioritas" : "") : " ✓"}
                 </span>
               </span>
             );
@@ -301,7 +301,7 @@ export function SimulationSection({
               onClick={() => setShowTable((v) => !v)}
             >
               {showTable ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              {showTable ? "Tutup Tabel" : "Detail Gap"}
+              {showTable ? "Tutup Tabel" : "Detail Kompetensi"}
             </button>
           )}
         </div>
@@ -382,7 +382,7 @@ export function SimulationSection({
               <div className="career-scenario-head">
                 <div className="career-scenario-label is-emerald">
                   <CheckCircle2 size={16} aria-hidden="true" />
-                  <span>GAP 0 · MODE PENGAYAAN INTI &amp; STRATEGIS</span>
+                  <span>MODE PENGAYAAN INTI &amp; STRATEGIS</span>
                 </div>
               </div>
               {roadmap.length >= 2 && (
@@ -398,7 +398,7 @@ export function SimulationSection({
                         <strong>{step.jabatan}</strong>
                       </div>
                       {i < roadmap.length - 1 && (
-                        <span className="roadmap-connector" aria-label={step.connector_label || "Gap 0"}>
+                        <span className="roadmap-connector" aria-label={step.connector_label || "Menuju program lanjutan"}>
                           {step.connector_label && (
                             <span className="roadmap-connector-pill is-zero">{step.connector_label}</span>
                           )}
@@ -461,7 +461,7 @@ export function SimulationSection({
                         <span className="roadmap-connector" aria-label={step.connector_label || "Menuju jabatan tujuan"}>
                           {step.connector_label && (
                             <span
-                              className={`roadmap-connector-pill ${step.connector_label === "Gap 0" ? "is-zero" : ""}`}
+                              className={`roadmap-connector-pill ${step.connector_label === "Terpenuhi" ? "is-zero" : ""}`}
                             >
                               {step.connector_label}
                             </span>
@@ -519,7 +519,7 @@ export function SimulationSection({
                         className={`skill-status-pill ${ta.gap > 0 ? "has-gap" : "ok"}`}
                       >
                         <strong>{ta.competency_name}</strong>
-                        <span>{ta.gap > 0 ? `Gap ${ta.gap}` : "✓"}</span>
+                        <span>{ta.gap > 0 ? `${ta.current_level}/${ta.required_level}` : "✓"}</span>
                       </span>
                     ))}
                   </div>
@@ -561,7 +561,7 @@ export function SimulationSection({
                       </td>
                       <td>
                         <span className={`gap-badge ${hasGap ? "gap-positive" : "gap-zero"}`}>
-                          {hasGap ? `Gap ${a.gap}` : "Terpenuhi"}
+                          {hasGap ? `Kurang ${a.gap}` : "Terpenuhi"}
                         </span>
                       </td>
                       <td className="notes-cell">{a.notes || "-"}</td>

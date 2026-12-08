@@ -277,7 +277,7 @@ def register_user_account(
                     "required_level": req_lvl,
                     "importance": 4.0,
                     "gap": gap,
-                    "priority_label": "Sudah Dikuasai (Upskilling)" if gap == 0 else f"Target Belajar Mandiri (Gap {gap:g})",
+                    "priority_label": "Sudah Dikuasai (Upskilling)" if gap == 0 else "Target Belajar Mandiri",
                     "notes": (
                         f"Skill {cname} ditandai sudah dikuasai untuk pengayaan lanjutan."
                         if gap == 0
@@ -331,7 +331,7 @@ def register_user_account(
                     "required_level": required_level,
                     "importance": importance,
                     "gap": gap,
-                    "priority_label": "Sudah Terpenuhi" if gap == 0 else f"Target Level {int(required_level)}/5 (Gap {int(gap)})",
+                    "priority_label": "Sudah Terpenuhi" if gap == 0 else f"Target Level {int(required_level)}/5",
                     "notes": (
                         f"Sudah dikuasai sesuai standar jabatan {role['jabatan']}."
                         if gap == 0
@@ -376,10 +376,10 @@ def register_user_account(
         ]
     elif len(gap_items) == 0:
         scenario_type = "zero_gap"
-        scenario_badge = "0 Gap · Upskilling Jabatan"
+        scenario_badge = "Terpenuhi · Upskilling Jabatan"
         skill_list = ", ".join(a["competency_name"] for a in assessments)
         top_gap_summary = (
-            f"Seluruh kompetensi fungsional teknis {jabatan_name} telah dikuasai (Gap 0) — "
+            f"Seluruh kompetensi fungsional teknis {jabatan_name} telah dikuasai. "
             f"Program Aktif: Pengayaan lanjutan ({skill_list})."
         )
         narrative = (
@@ -398,9 +398,9 @@ def register_user_account(
     elif len(gap_items) == 1:
         top = gap_items[0]
         scenario_type = "single_gap"
-        scenario_badge = f"1 Gap · {top['competency_name']}"
+        scenario_badge = f"1 Fokus · {top['competency_name']}"
         top_gap_summary = (
-            f"Kesenjangan Utama: {top['competency_name']} (Gap {top['gap']:g}) — "
+            f"Fokus Utama: {top['competency_name']}. "
             f"Standar target jabatan {jabatan_name} adalah level {top['required_level']:g}."
         )
         mastered_text = f"Skill yang sudah dikuasai: {', '.join(mastered_names)}. " if mastered_names else ""
@@ -410,16 +410,16 @@ def register_user_account(
         )
     else:
         scenario_type = "multi_gap"
-        scenario_badge = f"{len(gap_items)} Competency Gaps"
+        scenario_badge = f"{len(gap_items)} Kompetensi Perlu Ditingkatkan"
         top = gap_items[0]
-        others = ", ".join(f"{g['competency_name']} (Gap {g['gap']:g})" for g in gap_items[1:])
+        others = ", ".join(g["competency_name"] for g in gap_items[1:])
         top_gap_summary = (
-            f"Gap tertinggi Anda: {top['competency_name']} (Gap {top['gap']:g}) — Disusul {others}."
+            f"Prioritas utama Anda: {top['competency_name']}, disusul {others}."
         )
         mastered_text = f"Skill yang sudah dikuasai: {', '.join(mastered_names)}. " if mastered_names else "Belum ada skill teknis wajib yang dikuasai. "
         narrative = (
             f"{clean_name} terdaftar sebagai {jabatan_name} ({unit_info}). {mastered_text}"
-            "Rekomendasi buku diurutkan otomatis sesuai prioritas gap jabatan."
+            "Rekomendasi buku diurutkan otomatis sesuai prioritas kompetensi jabatan."
         )
 
     user_id = f"reg_{uuid.uuid4().hex[:8]}"

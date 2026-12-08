@@ -124,7 +124,7 @@ export function ProfilePage({
             <strong>{loading ? "–" : `${masteredCount} / ${totalSkills}`}</strong>
           </div>
           <div className="profile-kpi-pill">
-            <span>Gap Aktif</span>
+            <span>Perlu Ditingkatkan</span>
             <strong>{loading ? "–" : gapCount}</strong>
           </div>
           <div className="profile-kpi-pill">
@@ -178,7 +178,7 @@ export function ProfilePage({
                         <span className="comp-id-sub">{a.competency_id} · {a.priority_label}</span>
                       </div>
                       <span className={`gap-badge ${hasGap ? "gap-positive" : "gap-zero"}`}>
-                        {hasGap ? `Gap ${a.gap}` : "Terpenuhi ✓"}
+                        {hasGap ? `Kurang ${a.gap}` : "Terpenuhi ✓"}
                       </span>
                     </div>
 
@@ -203,7 +203,7 @@ export function ProfilePage({
                           className="btn-inline-action"
                           onClick={() => onSelectCompetency(a.competency_id)}
                         >
-                          <TrendingUp size={13} /> Cari Buku Penutup Gap <ArrowUpRight size={13} />
+                          <TrendingUp size={13} /> Cari Buku Rekomendasi <ArrowUpRight size={13} />
                         </button>
                       </div>
                     )}

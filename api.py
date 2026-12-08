@@ -915,8 +915,8 @@ AUTH_USERS = {
         "target_role": "Analis Manajemen Aset Pratama",
         "scenario_type": "single_gap",
         "career_mode": "single_step",
-        "scenario_badge": "Naik 1 Jabatan · Gap 2",
-        "top_gap_summary": "Target naik 1 tingkat ke Analis Manajemen Aset Pratama dengan Gap 2 pada Procurement (aktual 1 dari 3)."
+        "scenario_badge": "Naik 1 Jabatan",
+        "top_gap_summary": "Target naik 1 tingkat ke Analis Manajemen Aset Pratama pada kompetensi Procurement (aktual 1 dari 3)."
     },
     "siti.rahmawati@gmail.com": {
         "id": "user_2",
@@ -931,8 +931,8 @@ AUTH_USERS = {
         "target_role": "Deputi Direksi Bidang Komunikasi Organisasi",
         "scenario_type": "multi_gap",
         "career_mode": "full_roadmap",
-        "scenario_badge": "Roadmap 5 Tahap · Gap 3",
-        "top_gap_summary": "Roadmap penuh 5 tahap dari Staf hingga Deputi Direksi Komunikasi Organisasi. Prioritas utama: Gap 3 pada Negotiation Skill."
+        "scenario_badge": "Roadmap 5 Tahap",
+        "top_gap_summary": "Roadmap penuh 5 tahap dari Staf hingga Deputi Direksi Komunikasi Organisasi. Prioritas utama: Negotiation Skill."
     },
     "hendra.wijaya@gmail.com": {
         "id": "user_3",
@@ -944,11 +944,11 @@ AUTH_USERS = {
         "current_role": "Asisten Deputi Manajemen Aset dan Rumah Tangga",
         "unit_kerja": "Kedeputian Bidang Sumber Daya Sarana dan Umum",
         "direktorat": "Direktorat Sumber Daya Manusia Dan Umum",
-        "target_role": "Mode Pengayaan Inti & Strategis (Gap 0)",
+        "target_role": "Mode Pengayaan Inti & Strategis",
         "scenario_type": "zero_gap",
         "career_mode": "enrichment",
-        "scenario_badge": "Asdep · Gap 0 · Pengayaan & Strategis",
-        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Manajemen Aset dan Rumah Tangga terpenuhi (Gap 0). Rekomendasi mencakup pengayaan inti dan pengayaan strategis."
+        "scenario_badge": "Asdep · Pengayaan & Strategis",
+        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Manajemen Aset dan Rumah Tangga telah terpenuhi. Rekomendasi mencakup pengayaan inti dan pengayaan strategis."
     },
     "nabila.putri@gmail.com": {
         "id": "user_4",
@@ -964,8 +964,8 @@ AUTH_USERS = {
         "default_target_role_id": "ROLE_173",
         "scenario_type": "zero_gap",
         "career_mode": "cross_role",
-        "scenario_badge": "Asdep · Gap 0 · Naik Lintas Bidang",
-        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Perencanaan dan Tata Kelola Data terpenuhi (Gap 0). Target lintas bidang aktif dengan rekomendasi otomatis."
+        "scenario_badge": "Asdep · Naik Lintas Bidang",
+        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Perencanaan dan Tata Kelola Data telah terpenuhi. Target lintas bidang aktif dengan rekomendasi otomatis."
     },
     "admin.sdm@gmail.com": {
         "id": "admin",
@@ -980,7 +980,7 @@ AUTH_USERS = {
         "target_role": "Tata Kelola Kompetensi & Analitik Perpustakaan",
         "scenario_type": "zero_gap",
         "scenario_badge": "SUPER ADMIN",
-        "top_gap_summary": "Pusat Kendali Jabatan, Pemetaan 973 Buku, Statistik Gap Karyawan, dan Evaluasi Rekomendasi."
+        "top_gap_summary": "Pusat Kendali Jabatan, Pemetaan 973 Buku, Statistik Kompetensi Karyawan, dan Evaluasi Rekomendasi."
     }
 }
 
@@ -1151,9 +1151,9 @@ def admin_overview():
             "total_active_gaps": total_active_gaps,
         },
         "scenario_distribution": [
-            {"key": "single_gap", "label": "Single Gap (Fokus 1 Skill)", "count": scen_counts["single_gap"]},
-            {"key": "multi_gap", "label": "Multi-Gap (Prioritas Berbobot)", "count": scen_counts["multi_gap"]},
-            {"key": "zero_gap", "label": "0 Gap (Siap / Upskilling)", "count": scen_counts["zero_gap"]},
+            {"key": "single_gap", "label": "Fokus 1 Skill", "count": scen_counts["single_gap"]},
+            {"key": "multi_gap", "label": "Multi-Kompetensi (Prioritas Berbobot)", "count": scen_counts["multi_gap"]},
+            {"key": "zero_gap", "label": "Terpenuhi (Siap / Pengayaan)", "count": scen_counts["zero_gap"]},
         ],
         "top_gap_competencies": top_gap_competencies,
         "catalog_categories": catalog_categories,

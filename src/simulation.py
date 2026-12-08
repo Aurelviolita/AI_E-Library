@@ -26,11 +26,11 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
         "scenario_type": "single_gap",
         "career_mode": "single_step",
         "focus_gap_level": 2,
-        "scenario_badge": "Naik 1 Jabatan · Gap 2",
-        "scenario_title": "Naik 1 Tingkat Jabatan (Gap 2 Procurement)",
-        "top_gap_summary": "Target naik 1 tingkat ke Analis Manajemen Aset Pratama dengan Gap 2 pada Procurement (aktual 1 dari 3).",
-        "recommendation_focus_note": "Rekomendasi diarahkan untuk menutup Gap 2 (Procurement) menuju jabatan Analis Manajemen Aset Pratama.",
-        "narrative": "Raka Pratama (Staf Manajemen Aset) ingin naik 1 tingkat ke Analis Manajemen Aset Pratama. Legal Drafting (2/2) dan Inventory Management (3/3) sudah terpenuhi, sehingga rekomendasi difokuskan pada Procurement (Gap 2).",
+        "scenario_badge": "Naik 1 Jabatan",
+        "scenario_title": "Naik 1 Tingkat Jabatan (Procurement)",
+        "top_gap_summary": "Target naik 1 tingkat ke Analis Manajemen Aset Pratama pada kompetensi Procurement (aktual 1 dari 3).",
+        "recommendation_focus_note": "Rekomendasi diarahkan untuk peningkatan kompetensi Procurement menuju jabatan Analis Manajemen Aset Pratama.",
+        "narrative": "Raka Pratama (Staf Manajemen Aset) ingin naik 1 tingkat ke Analis Manajemen Aset Pratama. Legal Drafting (2/2) dan Inventory Management (3/3) sudah terpenuhi, sehingga rekomendasi difokuskan pada Procurement.",
         "career_roadmap": [
             {
                 "step": 1,
@@ -38,7 +38,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "jabatan": "Staf Manajemen Aset",
                 "pangkat": "Pelaksana",
                 "level_summary": "Aktual: 1 (Procurement)",
-                "connector_label": "Gap 2",
+                "connector_label": "",
                 "is_current": True,
                 "is_target": False,
             },
@@ -60,8 +60,8 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 3.0,
                 "importance": 4.0,
                 "gap": 2.0,
-                "priority_label": "Gap 2",
-                "notes": "Standar Analis Manajemen Aset Pratama membutuhkan penguasaan Procurement level 3 (aktual level 1, Gap 2).",
+                "priority_label": "Prioritas",
+                "notes": "Standar Analis Manajemen Aset Pratama membutuhkan penguasaan Procurement level 3 (aktual level 1).",
             },
             {
                 "competency_id": "C028",
@@ -70,7 +70,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 2.0,
                 "importance": 3.0,
                 "gap": 0.0,
-                "priority_label": "Sudah Terpenuhi (Gap 0)",
+                "priority_label": "Sudah Terpenuhi",
                 "notes": "Sudah memenuhi standar Analis Manajemen Aset Pratama (level 2/2).",
             },
             {
@@ -80,7 +80,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 3.0,
                 "importance": 4.0,
                 "gap": 0.0,
-                "priority_label": "Sudah Terpenuhi (Gap 0)",
+                "priority_label": "Sudah Terpenuhi",
                 "notes": "Sudah memenuhi standar Analis Manajemen Aset Pratama (level 3/3).",
             },
         ],
@@ -97,11 +97,11 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
         "scenario_type": "multi_gap",
         "career_mode": "full_roadmap",
         "focus_gap_level": 3,
-        "scenario_badge": "Roadmap 5 Tahap · Gap 3",
-        "scenario_title": "Roadmap Jabatan Lengkap 5 Tahap hingga Puncak (Gap 3)",
-        "top_gap_summary": "Roadmap penuh 5 tahap dari Staf hingga Deputi Direksi Komunikasi Organisasi. Prioritas utama: Gap 3 pada Negotiation Skill.",
-        "recommendation_focus_note": "Rekomendasi diprioritaskan pada Gap 3 (Negotiation Skill) sebelum menutup Gap 2 (Public Relations) dan Gap 1 (Event Management).",
-        "narrative": "Siti Rahmawati (Staf Komunikasi Publik dan Hubungan Masyarakat) memetakan jenjang penuh 5 tahap hingga puncak. Terdapat 3 gap (Gap 3, Gap 2, Gap 1), dan rekomendasi difokuskan terlebih dahulu pada Gap 3 (Negotiation Skill).",
+        "scenario_badge": "Roadmap 5 Tahap",
+        "scenario_title": "Roadmap Jabatan Lengkap 5 Tahap hingga Puncak",
+        "top_gap_summary": "Roadmap penuh 5 tahap dari Staf hingga Deputi Direksi Komunikasi Organisasi. Prioritas utama: Negotiation Skill.",
+        "recommendation_focus_note": "Rekomendasi diprioritaskan pada Negotiation Skill sebelum melanjutkan ke Public Relations dan Event Management.",
+        "narrative": "Siti Rahmawati (Staf Komunikasi Publik dan Hubungan Masyarakat) memetakan jenjang penuh 5 tahap hingga puncak. Terdapat 3 kompetensi yang perlu ditingkatkan, dengan fokus prioritas pada Negotiation Skill.",
         "career_roadmap": [
             {
                 "step": 1,
@@ -109,7 +109,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "jabatan": "Staf Komunikasi Publik dan Hubungan Masyarakat",
                 "pangkat": "Pelaksana",
                 "level_summary": "Aktual: 1 (Negotiation)",
-                "connector_label": "Gap 2",
+                "connector_label": "",
                 "is_current": True,
                 "is_target": False,
             },
@@ -119,7 +119,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "jabatan": "Analis Komunikasi Publik dan Hubungan Masyarakat Pratama",
                 "pangkat": "Asisten Manager",
                 "level_summary": "Naik ke 3",
-                "connector_label": "Gap 3",
+                "connector_label": "",
                 "is_current": False,
                 "is_target": False,
             },
@@ -129,7 +129,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "jabatan": "Analis Komunikasi Publik dan Hubungan Masyarakat Muda",
                 "pangkat": "Manager",
                 "level_summary": "Naik ke 4",
-                "connector_label": "Gap 4",
+                "connector_label": "",
                 "is_current": False,
                 "is_target": False,
             },
@@ -139,7 +139,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "jabatan": "Asisten Deputi Komunikasi Publik dan Hubungan Masyarakat",
                 "pangkat": "Senior Manager",
                 "level_summary": "Naik ke 4",
-                "connector_label": "Gap 5",
+                "connector_label": "",
                 "is_current": False,
                 "is_target": False,
             },
@@ -161,7 +161,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 4.0,
                 "importance": 5.0,
                 "gap": 3.0,
-                "priority_label": "Gap 3",
+                "priority_label": "Prioritas Utama",
                 "notes": "Prioritas utama: negosiasi lintas pemangku kepentingan pada level strategis (aktual 1 dari target 4).",
             },
             {
@@ -171,8 +171,8 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 4.0,
                 "importance": 5.0,
                 "gap": 2.0,
-                "priority_label": "Gap 2",
-                "notes": "Tahap lanjutan setelah Gap 3: pengelolaan komunikasi publik dan citra korporat (target 4).",
+                "priority_label": "Tahap Lanjutan",
+                "notes": "Tahap lanjutan: pengelolaan komunikasi publik dan citra korporat (target 4).",
             },
             {
                 "competency_id": "C039",
@@ -181,7 +181,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 4.0,
                 "importance": 5.0,
                 "gap": 1.0,
-                "priority_label": "Gap 1",
+                "priority_label": "Penyempurnaan",
                 "notes": "Tahap penyempurnaan: manajemen agenda resmi dan acara eksternal organisasi (target 4).",
             },
         ],
@@ -193,24 +193,24 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
         "current_role": "Asisten Deputi Manajemen Aset dan Rumah Tangga",
         "unit_kerja": "Kedeputian Bidang Sumber Daya Sarana dan Umum",
         "direktorat": "Direktorat Sumber Daya Manusia Dan Umum",
-        "target_role": "Mode Pengayaan Inti & Strategis (Gap 0)",
+        "target_role": "Mode Pengayaan Inti & Strategis",
         "target_role_id": "ROLE_276",
         "scenario_type": "zero_gap",
         "career_mode": "enrichment",
         "focus_gap_level": None,
-        "scenario_badge": "Asdep · Gap 0 · Pengayaan & Strategis",
-        "scenario_title": "Asisten Deputi · Seluruh Kompetensi Terpenuhi (Gap 0)",
-        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Manajemen Aset dan Rumah Tangga terpenuhi (Gap 0). Rekomendasi mencakup pengayaan inti dan pengayaan strategis.",
-        "recommendation_focus_note": "Semua kompetensi jabatan Asisten Deputi telah terpenuhi (Gap 0). Rekomendasi mencakup pendalaman kompetensi inti jabatan dan pengayaan strategis lintas fungsi.",
-        "narrative": "Hendra Wijaya (Asisten Deputi Manajemen Aset dan Rumah Tangga) telah menguasai seluruh standar jabatannya (Legal Drafting 3/3, Procurement 4/4, Inventory Management 4/4, Gap 0). Rekomendasi mencakup pendalaman kompetensi inti dan kompetensi strategis (Risk Management dan Strategy Management).",
+        "scenario_badge": "Asdep · Pengayaan & Strategis",
+        "scenario_title": "Asisten Deputi · Seluruh Kompetensi Terpenuhi",
+        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Manajemen Aset dan Rumah Tangga telah terpenuhi. Rekomendasi mencakup pengayaan inti dan pengayaan strategis.",
+        "recommendation_focus_note": "Semua kompetensi jabatan Asisten Deputi telah terpenuhi. Rekomendasi mencakup pendalaman kompetensi inti jabatan dan pengayaan strategis lintas fungsi.",
+        "narrative": "Hendra Wijaya (Asisten Deputi Manajemen Aset dan Rumah Tangga) telah menguasai seluruh standar jabatannya (Legal Drafting 3/3, Procurement 4/4, Inventory Management 4/4). Rekomendasi mencakup pendalaman kompetensi inti dan kompetensi strategis (Risk Management dan Strategy Management).",
         "career_roadmap": [
             {
                 "step": 1,
                 "role_id": "ROLE_276",
                 "jabatan": "Asisten Deputi Manajemen Aset dan Rumah Tangga",
                 "pangkat": "Asisten Deputi",
-                "level_summary": "Aktual: 4 (Gap 0)",
-                "connector_label": "Gap 0",
+                "level_summary": "Aktual: 4 (Terpenuhi)",
+                "connector_label": "Terpenuhi",
                 "is_current": True,
                 "is_target": False,
             },
@@ -232,7 +232,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 3.0,
                 "importance": 4.0,
                 "gap": 0.0,
-                "priority_label": "Standar Terpenuhi (Gap 0)",
+                "priority_label": "Standar Terpenuhi",
                 "notes": "Penyusunan naskah hukum dan kontrak pengelolaan aset telah memenuhi target level 3.",
             },
             {
@@ -242,7 +242,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 4.0,
                 "importance": 5.0,
                 "gap": 0.0,
-                "priority_label": "Standar Terpenuhi (Gap 0)",
+                "priority_label": "Standar Terpenuhi",
                 "notes": "Pengelolaan proses pengadaan barang dan jasa strategis telah memenuhi target level 4.",
             },
             {
@@ -252,7 +252,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 4.0,
                 "importance": 5.0,
                 "gap": 0.0,
-                "priority_label": "Standar Terpenuhi (Gap 0)",
+                "priority_label": "Standar Terpenuhi",
                 "notes": "Tata kelola inventaris dan manajemen aset organisasi telah memenuhi target level 4.",
             },
         ],
@@ -313,11 +313,11 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
         "scenario_type": "zero_gap",
         "career_mode": "cross_role",
         "focus_gap_level": None,
-        "scenario_badge": "Asdep · Gap 0 · Naik Lintas Bidang",
-        "scenario_title": "Asisten Deputi (Gap 0) · Naik Lintas Bidang",
-        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Perencanaan dan Tata Kelola Data sudah terpenuhi (Gap 0). Pilih target jabatan lintas bidang untuk melihat gap baru dan rekomendasi otomatis.",
-        "recommendation_focus_note": "Semua kompetensi jabatan Asisten Deputi saat ini sudah terpenuhi (Gap 0). Sistem menghitung gap terhadap jabatan tujuan lintas bidang dan menyusun rekomendasi otomatis.",
-        "narrative": "Nabila Putri telah menguasai seluruh kompetensi Asisten Deputi Perencanaan dan Tata Kelola Data (Database Design 4/4, Data Management 4/4, Data Analytics 4/4, Data Visualization 4/4). Untuk berpindah/naik ke jabatan lintas bidang, sistem memetakan gap baru dan menyusun rekomendasi secara otomatis.",
+        "scenario_badge": "Asdep · Naik Lintas Bidang",
+        "scenario_title": "Asisten Deputi · Naik Lintas Bidang",
+        "top_gap_summary": "Seluruh kompetensi Asisten Deputi Perencanaan dan Tata Kelola Data sudah terpenuhi. Pilih target jabatan lintas bidang untuk melihat kompetensi baru dan rekomendasi otomatis.",
+        "recommendation_focus_note": "Semua kompetensi jabatan Asisten Deputi saat ini sudah terpenuhi. Sistem memetakan kebutuhan kompetensi terhadap jabatan tujuan lintas bidang dan menyusun rekomendasi otomatis.",
+        "narrative": "Nabila Putri telah menguasai seluruh kompetensi Asisten Deputi Perencanaan dan Tata Kelola Data (Database Design 4/4, Data Management 4/4, Data Analytics 4/4, Data Visualization 4/4). Untuk berpindah atau naik ke jabatan lintas bidang, sistem memetakan kebutuhan kompetensi baru dan menyusun rekomendasi secara otomatis.",
         "assessments": [
             {
                 "competency_id": "C056",
@@ -326,7 +326,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 4.0,
                 "importance": 5.0,
                 "gap": 0.0,
-                "priority_label": "Standar Terpenuhi (Gap 0)",
+                "priority_label": "Standar Terpenuhi",
                 "notes": "Perancangan dan pengembangan basis data telah memenuhi standar Asisten Deputi (level 4/4).",
             },
             {
@@ -336,7 +336,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 4.0,
                 "importance": 5.0,
                 "gap": 0.0,
-                "priority_label": "Standar Terpenuhi (Gap 0)",
+                "priority_label": "Standar Terpenuhi",
                 "notes": "Tata kelola data, master data, dan arsitektur data telah memenuhi standar Asisten Deputi (level 4/4).",
             },
             {
@@ -346,7 +346,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 4.0,
                 "importance": 5.0,
                 "gap": 0.0,
-                "priority_label": "Standar Terpenuhi (Gap 0)",
+                "priority_label": "Standar Terpenuhi",
                 "notes": "Penguasaan analisis data strategis telah memenuhi standar Asisten Deputi (level 4/4).",
             },
             {
@@ -356,7 +356,7 @@ SIMULATION_PROFILES: list[dict[str, Any]] = [
                 "required_level": 4.0,
                 "importance": 4.0,
                 "gap": 0.0,
-                "priority_label": "Standar Terpenuhi (Gap 0)",
+                "priority_label": "Standar Terpenuhi",
                 "notes": "Kemampuan visualisasi data eksekutif dan pelaporan dashboard telah sesuai standar Asisten Deputi (level 4/4).",
             },
         ],
@@ -440,7 +440,7 @@ def _build_enrichment_books(
             rec["enrichment_group"] = group_label
             rec["topic_label"] = topic_name
             rec["reason"] = (
-                f"{group_label} (Gap 0): Rekomendasi pendalaman topik '{topic_name}' pada kompetensi {comp_name}. {desc}"
+                f"{group_label}: Rekomendasi pendalaman topik '{topic_name}' pada kompetensi {comp_name}. {desc}"
             ).strip()
             raw_sc = round(float(b.get("score", 0.6)), 4)
             rec["raw_score"] = raw_sc
@@ -507,9 +507,9 @@ def _run_cross_role_recommendation(
                 "importance": imp,
                 "gap": gap_val,
                 "priority_label": (
-                    f"Gap {gap_val:g}"
+                    f"Kurang {gap_val:g}"
                     if gap_val > 0
-                    else "Sudah Terpenuhi (Gap 0)"
+                    else "Sudah Terpenuhi"
                 ),
                 "notes": (
                     f"Kompetensi lintas bidang untuk {target_role['jabatan']} (aktual {cur_lvl:g} menuju target {req_lvl:g})."
@@ -539,7 +539,7 @@ def _run_cross_role_recommendation(
             if gap_item:
                 b["reason"] = (
                     f"Rekomendasi lintas bidang menuju {target_role['jabatan']} untuk kompetensi {comp_name}: "
-                    f"aktual {gap_item.current_level:g} menuju target {gap_item.required_level:g} (Gap {gap_item.gap:g})."
+                    f"aktual {gap_item.current_level:g} menuju target {gap_item.required_level:g}."
                 )
             b["target_competency_name"] = comp_name
             _format_score_fields(b, retrieval_mode)
@@ -568,8 +568,8 @@ def _run_cross_role_recommendation(
             "role_id": profile.get("job_role_id", "ROLE_327"),
             "jabatan": profile["current_role"],
             "pangkat": "Asisten Deputi",
-            "level_summary": "Aktual: 4 (Gap 0)",
-            "connector_label": f"Gap {max_gap}",
+            "level_summary": "Aktual: 4 (Terpenuhi)",
+            "connector_label": "" if max_gap > 0 else "Terpenuhi",
             "is_current": True,
             "is_target": False,
         },
@@ -578,7 +578,7 @@ def _run_cross_role_recommendation(
             "role_id": target_role["role_id"],
             "jabatan": target_role["jabatan"],
             "pangkat": target_role.get("pangkat", "General Manager"),
-            "level_summary": f"Naik ke {max_req} ({len(gaps)} Kompetensi)" if gaps else "Terpenuhi (Gap 0)",
+            "level_summary": f"Naik ke {max_req} ({len(gaps)} Kompetensi)" if gaps else "Terpenuhi",
             "is_current": False,
             "is_target": True,
         },
@@ -589,11 +589,11 @@ def _run_cross_role_recommendation(
     profile_copy["target_role_id"] = target_role["role_id"]
     profile_copy["career_roadmap"] = roadmap
     profile_copy["top_gap_summary"] = (
-        f"Jabatan saat ini sudah Gap 0. Target lintas bidang aktif: {target_role['jabatan']} "
-        f"(Gap {max_gap} pada {len(gaps)} kompetensi baru)."
+        f"Jabatan saat ini sudah terpenuhi. Target lintas bidang aktif: {target_role['jabatan']} "
+        f"({len(gaps)} kompetensi baru)."
     )
     profile_copy["recommendation_focus_note"] = (
-        f"Rekomendasi disusun untuk menutup Gap {max_gap} menuju jabatan tujuan "
+        f"Rekomendasi disusun untuk memenuhi standar kompetensi menuju jabatan tujuan "
         f"{target_role['jabatan']}."
     )
 
@@ -629,7 +629,7 @@ def _run_cross_role_recommendation(
         ],
         "books": books,
         "summary_note": (
-            f"Seluruh kompetensi {profile['current_role']} terpenuhi (Gap 0). "
+            f"Seluruh kompetensi {profile['current_role']} telah terpenuhi. "
             f"Menampilkan {len(books)} buku prioritas menuju {target_role['jabatan']}."
         ),
     }
@@ -692,7 +692,7 @@ def run_simulation_recommendation(
             gap_item = next((g for g in gaps if g.competency_id == comp_id), None)
             if gap_item:
                 b["reason"] = (
-                    f"Rekomendasi prioritas untuk menutup Gap {gap_item.gap:g} pada kompetensi {comp_name}: "
+                    f"Rekomendasi prioritas untuk kompetensi {comp_name}: "
                     f"nilai aktual {gap_item.current_level:g} menuju target {gap_item.required_level:g}."
                 )
             b["target_competency_name"] = comp_name
@@ -757,7 +757,7 @@ def run_simulation_recommendation(
         ],
         "books": selected_books,
         "summary_note": (
-            f"Seluruh standar kompetensi telah terpenuhi (Gap 0). "
+            f"Seluruh standar kompetensi telah terpenuhi. "
             f"Menampilkan {len(selected_books)} buku pengayaan inti dan strategis ({track_names})."
         ),
     }
