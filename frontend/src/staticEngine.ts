@@ -161,6 +161,8 @@ type SupabaseRLRow = {
   created_at: string;
 };
 
+const BUILTIN_USER_IDS = new Set(["user_1", "user_2", "user_3", "user_4", "admin"]);
+
 function upsertLocalRegisteredCache(auth: Omit<UserSession, "session_token">, profile: SimulationProfile) {
   const existing = readRegisteredRecords().filter((r) => r.profile.id !== profile.id);
   writeRegisteredRecords([{ auth: { ...auth, demo_pass: "" }, profile }, ...existing]);
@@ -1123,20 +1125,29 @@ export async function staticGetAdminOverview(): Promise<AdminOverviewResponse> {
   const regs = IS_SUPABASE_ENABLED ? sbRegs : readRegisteredRecords();
   const rlEvents = IS_SUPABASE_ENABLED ? sbRl : readRLFeedback();
 
-  const extraUsers = regs.map(({ auth, profile }) => ({
-    id: profile.id,
-    username: auth.username,
-    name: profile.name,
-    source: "Registrasi Baru",
-    can_delete: true,
-    current_role: profile.current_role,
-    scenario_type: profile.scenario_type,
-    scenario_badge: profile.scenario_badge,
-    gap_count: profile.assessments.filter((a) => a.gap > 0).length,
-    mastered_count: profile.assessments.filter((a) => a.gap <= 0).length,
-    top_gap_summary: profile.top_gap_summary || "",
-    assessments: profile.assessments,
-  }));
+  const baseIds = new Set(base.users.map((u) => u.id));
+  const extraUsers = regs
+    .filter(({ auth, profile }) => {
+      const uid = profile?.id || auth?.id;
+      if (!uid || baseIds.has(uid) || BUILTIN_USER_IDS.has(uid) || auth?.role === "admin") {
+        return false;
+      }
+      return true;
+    })
+    .map(({ auth, profile }) => ({
+      id: profile.id,
+      username: auth.username,
+      name: profile.name,
+      source: "Registrasi Baru",
+      can_delete: true,
+      current_role: profile.current_role,
+      scenario_type: profile.scenario_type,
+      scenario_badge: profile.scenario_badge,
+      gap_count: profile.assessments.filter((a) => a.gap > 0).length,
+      mastered_count: profile.assessments.filter((a) => a.gap <= 0).length,
+      top_gap_summary: profile.top_gap_summary || "",
+      assessments: profile.assessments,
+    }));
 
   const combinedUsers = [...base.users, ...extraUsers];
   const combinedFeedback = [...rlEvents, ...base.rl_recent_feedback].slice(0, 25);
@@ -1167,6 +1178,9 @@ export async function staticGetAdminOverview(): Promise<AdminOverviewResponse> {
 }
 
 export async function staticDeleteRegisteredUser(userId: string) {
+  if (BUILTIN_USER_IDS.has(userId)) {
+    throw new Error("Akun bawaan tidak dapat dihapus.");
+  }
   if (IS_SUPABASE_ENABLED && supabase) {
     const { data, error } = await supabase
       .from("elibrary_users")
