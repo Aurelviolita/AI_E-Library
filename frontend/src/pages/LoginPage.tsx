@@ -313,6 +313,148 @@ export function LoginPage({ onLogin }: { onLogin: (session: UserSession) => void
             Portal kurasi literatur ilmiah, regulasi kesehatan, dan modul pengembangan kompetensi.
           </p>
 
+          <div className="login-editorial-showcase">
+            <div className="login-library-art" aria-hidden="true">
+              <svg
+                viewBox="0 0 320 206"
+                width="320"
+                height="206"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                role="presentation"
+              >
+                {/* Arched library alcove backdrop */}
+                <path
+                  d="M44 186V96C44 46.294 84.294 12 160 12C235.706 12 276 46.294 276 96V186H44Z"
+                  fill="#052E2B"
+                  fillOpacity="0.62"
+                />
+                <path
+                  d="M44 186V96C44 46.294 84.294 12 160 12C235.706 12 276 46.294 276 96V186"
+                  stroke="#E7BF75"
+                  strokeOpacity="0.32"
+                  strokeWidth="1.25"
+                />
+                <path
+                  d="M54 186V98C54 53.5 90.2 22 160 22C229.8 22 266 53.5 266 98V186"
+                  stroke="#E7BF75"
+                  strokeOpacity="0.16"
+                  strokeWidth="1"
+                  strokeDasharray="3 4"
+                />
+
+                {/* Upper curated bookshelf volumes */}
+                <g>
+                  {/* Book 1 - Deep Sage */}
+                  <rect x="76" y="54" width="15" height="48" rx="2" fill="#186058" stroke="#2D8077" strokeWidth="0.75" />
+                  <line x1="79" y1="63" x2="88" y2="63" stroke="#E7BF75" strokeOpacity="0.75" strokeWidth="1.2" />
+                  <line x1="79" y1="93" x2="88" y2="93" stroke="#E7BF75" strokeOpacity="0.55" strokeWidth="1" />
+
+                  {/* Book 2 - Parchment */}
+                  <rect x="93" y="46" width="18" height="56" rx="2" fill="#F2E7D0" />
+                  <rect x="96" y="54" width="12" height="4" rx="1" fill="#073D3A" fillOpacity="0.7" />
+                  <line x1="97" y1="92" x2="107" y2="92" stroke="#B68E49" strokeWidth="1.2" />
+
+                  {/* Book 3 - Terracotta */}
+                  <rect x="113" y="58" width="14" height="44" rx="2" fill="#BD6342" />
+                  <line x1="116" y1="66" x2="124" y2="66" stroke="#FAF5E7" strokeOpacity="0.7" strokeWidth="1.2" />
+                  <line x1="116" y1="70" x2="124" y2="70" stroke="#FAF5E7" strokeOpacity="0.45" strokeWidth="1" />
+
+                  {/* Book 4 - Brass Gold */}
+                  <rect x="129" y="50" width="12" height="52" rx="2" fill="#E7BF75" />
+                  <line x1="132" y1="60" x2="138" y2="60" stroke="#073D3A" strokeOpacity="0.75" strokeWidth="1.2" />
+                  <line x1="132" y1="91" x2="138" y2="91" stroke="#073D3A" strokeOpacity="0.55" strokeWidth="1" />
+
+                  {/* Book 5 - Leaning Emerald */}
+                  <g transform="rotate(-10 151 102)">
+                    <rect x="145" y="54" width="15" height="48" rx="2" fill="#1F756B" stroke="#459E94" strokeWidth="0.75" />
+                    <line x1="148" y1="64" x2="157" y2="64" stroke="#FAF5E7" strokeOpacity="0.65" strokeWidth="1.2" />
+                  </g>
+
+                  {/* Book 6 - Dark Archival Teal */}
+                  <rect x="172" y="44" width="17" height="58" rx="2" fill="#124F4A" stroke="#E7BF75" strokeOpacity="0.4" strokeWidth="0.8" />
+                  <rect x="176" y="53" width="9" height="10" rx="1" fill="#E7BF75" fillOpacity="0.24" stroke="#E7BF75" strokeWidth="0.75" />
+                  <line x1="176" y1="93" x2="185" y2="93" stroke="#E7BF75" strokeOpacity="0.7" strokeWidth="1.1" />
+
+                  {/* Book 7 - Warm Cream */}
+                  <rect x="191" y="56" width="13" height="46" rx="2" fill="#E6D9BE" />
+                  <line x1="194" y1="64" x2="201" y2="64" stroke="#073D3A" strokeOpacity="0.65" strokeWidth="1.2" />
+
+                  {/* Book 8 - Deep Rust */}
+                  <rect x="206" y="51" width="16" height="51" rx="2" fill="#9A4E36" />
+                  <line x1="209" y1="60" x2="219" y2="60" stroke="#E7BF75" strokeOpacity="0.8" strokeWidth="1.2" />
+                  <line x1="209" y1="92" x2="219" y2="92" stroke="#E7BF75" strokeOpacity="0.6" strokeWidth="1" />
+
+                  {/* Book 9 - Muted Teal */}
+                  <rect x="224" y="61" width="15" height="41" rx="2" fill="#236E65" />
+                  <line x1="227" y1="70" x2="236" y2="70" stroke="#FAF5E7" strokeOpacity="0.6" strokeWidth="1.1" />
+                </g>
+
+                {/* Upper shelf plank */}
+                <rect x="64" y="102" width="192" height="5" rx="2.5" fill="#E7BF75" fillOpacity="0.82" />
+                <rect x="64" y="107" width="192" height="3" rx="1.5" fill="#042220" fillOpacity="0.55" />
+
+                {/* Side stacked reference folios on lower ledge */}
+                <g opacity="0.88">
+                  <rect x="62" y="159" width="44" height="10" rx="2" fill="#185D56" stroke="#2D7E75" strokeWidth="0.7" />
+                  <rect x="67" y="149" width="36" height="9" rx="2" fill="#BD6342" />
+                  <rect x="218" y="159" width="40" height="10" rx="2" fill="#185D56" stroke="#2D7E75" strokeWidth="0.7" />
+                  <rect x="222" y="149" width="33" height="9" rx="2" fill="#E7BF75" fillOpacity="0.85" />
+                </g>
+
+                {/* Foreground Open Editorial Book */}
+                <g>
+                  {/* Hardcover back boards */}
+                  <path
+                    d="M99 135C119 131 142 132 160 140C178 132 201 131 221 135L225 170C202 166 178 168 160 175C142 168 118 166 95 170L99 135Z"
+                    fill="#9A4E36"
+                  />
+                  {/* Left page */}
+                  <path
+                    d="M104 128C123 123 144 125 160 135V169C144 161 123 159 101 164L104 128Z"
+                    fill="#FAF5E7"
+                  />
+                  {/* Right page */}
+                  <path
+                    d="M216 128C197 123 176 125 160 135V169C176 161 197 159 219 164L216 128Z"
+                    fill="#EFE4CB"
+                  />
+                  {/* Center spine crease */}
+                  <line x1="160" y1="135" x2="160" y2="169" stroke="#C9B996" strokeWidth="1.2" />
+
+                  {/* Subtle printed lines on left page */}
+                  <line x1="113" y1="137" x2="148" y2="139" stroke="#073D3A" strokeOpacity="0.32" strokeWidth="1.6" strokeLinecap="round" />
+                  <line x1="112" y1="144" x2="149" y2="146" stroke="#073D3A" strokeOpacity="0.22" strokeWidth="1.4" strokeLinecap="round" />
+                  <line x1="111" y1="150" x2="144" y2="152" stroke="#073D3A" strokeOpacity="0.22" strokeWidth="1.4" strokeLinecap="round" />
+                  <line x1="111" y1="156" x2="139" y2="157" stroke="#073D3A" strokeOpacity="0.18" strokeWidth="1.4" strokeLinecap="round" />
+
+                  {/* Subtle printed lines & mini chart bar on right page */}
+                  <line x1="171" y1="139" x2="206" y2="137" stroke="#073D3A" strokeOpacity="0.32" strokeWidth="1.6" strokeLinecap="round" />
+                  <line x1="171" y1="146" x2="207" y2="144" stroke="#073D3A" strokeOpacity="0.22" strokeWidth="1.4" strokeLinecap="round" />
+                  <line x1="171" y1="152" x2="202" y2="150" stroke="#073D3A" strokeOpacity="0.22" strokeWidth="1.4" strokeLinecap="round" />
+                  <rect x="171" y="156" width="24" height="3.2" rx="1.6" fill="#0F766E" fillOpacity="0.45" />
+
+                  {/* Gold silk bookmark ribbon */}
+                  <path d="M157 134H163V183L160 179L157 183V134Z" fill="#E7BF75" />
+                </g>
+
+                {/* Lower desk / shelf base rule */}
+                <line x1="36" y1="186" x2="284" y2="186" stroke="#E7BF75" strokeOpacity="0.4" strokeWidth="1.25" strokeLinecap="round" />
+                <polygon points="160,192 164,196 160,200 156,196" fill="#E7BF75" fillOpacity="0.7" />
+              </svg>
+            </div>
+
+            <div className="login-editorial-copy">
+              <span className="login-editorial-rule" aria-hidden="true" />
+              <p className="login-editorial-motto">
+                Satu ruang baca terkurasi untuk mendukung penguasaan kompetensi dan perjalanan karier Anda.
+              </p>
+              <p className="login-editorial-topics">
+                Manajemen · Regulasi Kesehatan · Hukum · Keuangan · Teknologi Informasi
+              </p>
+            </div>
+          </div>
+
           <p className="login-aside-footer">
             Masuk menggunakan akun pegawai terdaftar, atau buat akun baru pada tab pendaftaran untuk menyusun rencana bacaan sesuai jabatan Anda.
           </p>
