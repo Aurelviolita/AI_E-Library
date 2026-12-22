@@ -35,7 +35,8 @@ type StaticCatalogRow = {
 
 type StaticAuthUser = Omit<UserSession, "session_token"> & {
   aliases?: string[];
-  demo_pass: string;
+  pass_hash?: string;
+  demo_pass?: string;
 };
 
 type BootstrapData = {
@@ -654,6 +655,14 @@ export async function staticMapBook(title: string, abstractText: string) {
   return { query_title: title, recommendations: scored };
 }
 
+async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 export async function staticLogin(username: string, password: string) {
   const boot = await loadBootstrap();
   const u = username.trim().toLowerCase();
@@ -667,10 +676,14 @@ export async function staticLogin(username: string, password: string) {
   );
 
   if (found) {
-    if ((password || "") !== found.demo_pass) {
+    const candidateHash = await sha256Hex(password || "");
+    const valid = found.pass_hash
+      ? candidateHash === found.pass_hash
+      : (password || "") === (found.demo_pass || "");
+    if (!valid) {
       throw new Error("Password salah. Periksa kembali username dan password Anda.");
     }
-    const { demo_pass: _p, aliases: _a, ...clean } = found;
+    const { demo_pass: _p, pass_hash: _h, aliases: _a, ...clean } = found;
     return {
       status: "success",
       session_token: `session-${clean.id}`,
@@ -707,12 +720,16 @@ export async function staticLogin(username: string, password: string) {
     }
   }
 
-  const reg = readRegisteredRecords().find((r) => r.auth.username.toLowerCase() === u && r.auth.demo_pass);
+  const reg = readRegisteredRecords().find((r) => r.auth.username.toLowerCase() === u && (r.auth.pass_hash || r.auth.demo_pass));
   if (reg) {
-    if ((password || "") !== reg.auth.demo_pass) {
+    const candidateHash = await sha256Hex(password || "");
+    const valid = reg.auth.pass_hash
+      ? candidateHash === reg.auth.pass_hash
+      : (password || "") === (reg.auth.demo_pass || "");
+    if (!valid) {
       throw new Error("Password salah. Periksa kembali username dan password Anda.");
     }
-    const { demo_pass: _p, aliases: _a, ...clean } = reg.auth;
+    const { demo_pass: _p, pass_hash: _h, aliases: _a, ...clean } = reg.auth;
     return {
       status: "success",
       session_token: `session-${clean.id}`,
@@ -887,7 +904,8 @@ export async function staticRegister(payload: RegisterPayload) {
     return { status: "success", session_token: `session-${uid}`, user: cleanAuth, profile };
   }
 
-  writeRegisteredRecords([{ auth: { ...cleanAuth, demo_pass: payload.password }, profile }, ...existing]);
+  const passHash = await sha256Hex(payload.password);
+  writeRegisteredRecords([{ auth: { ...cleanAuth, pass_hash: passHash }, profile }, ...existing]);
   return { status: "success", session_token: `session-${uid}`, user: cleanAuth, profile };
 }
 

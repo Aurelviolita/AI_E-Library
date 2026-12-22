@@ -21,7 +21,9 @@ Gunakan Python 3.11+ dan Node.js 22+:
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-.\run_api.bat
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+.\.venv\Scripts\python api.py
 ```
 
 - Aplikasi Web: `http://localhost:8000/`

@@ -106,14 +106,18 @@ def main() -> None:
             for b in h_books
         ]
 
-    # 4. Preset auth accounts
+    # 4. Preset auth accounts (tanpa plaintext password di file statis publik; simpan hash SHA-256)
+    import hashlib
+
     auth_users = []
     for u in api.AUTH_USERS.values():
+        raw_pass = str(u.get("password", "password"))
+        pass_hash = hashlib.sha256(raw_pass.encode("utf-8")).hexdigest()
         auth_users.append(
             {
                 **{k: v for k, v in u.items() if k != "password"},
                 "role": str(u.get("role", "user")),
-                "demo_pass": str(u.get("password", "password")),
+                "pass_hash": pass_hash,
             }
         )
 

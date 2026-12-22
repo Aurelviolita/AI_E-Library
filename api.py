@@ -956,7 +956,7 @@ AUTH_USERS = {
         "id": "admin",
         "username": "admin.sdm@gmail.com",
         "aliases": ["admin"],
-        "password": "admin123",
+        "password": os.environ.get("ELIBRARY_ADMIN_PASSWORD", "admin123"),
         "name": "Dimas Mahendra",
         "role": "admin",
         "current_role": "Administrator SDM & Corporate University",
