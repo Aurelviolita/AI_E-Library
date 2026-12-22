@@ -42,6 +42,7 @@ if str(ROOT) not in sys.path:
 from src.recommender import BookRecommender
 from src.simulation import SIMULATION_PROFILES, get_simulation_profile, run_simulation_recommendation
 from src.learning_planner import TwoStageSemanticReranker
+from src.runtime_paths import is_serverless, writable_data_dir
 from src.activity_store import list_user_activities, record_activity
 from src.catalog_store import (
     delete_catalog_book,
@@ -579,11 +580,12 @@ def get_standalone_comparator():
 
 @lru_cache(maxsize=1)
 def get_rl_manager():
+    rl_dir = writable_data_dir() if is_serverless() else (ROOT / "outputs")
     return RLLabManager(
         recommender,
-        log_path=ROOT / "outputs" / "rl_feedback_log.jsonl",
-        benchmark_csv_path=ROOT / "outputs" / "rl_benchmark_comparison.csv",
-        benchmark_json_path=ROOT / "outputs" / "rl_benchmark_summary.json",
+        log_path=rl_dir / "rl_feedback_log.jsonl",
+        benchmark_csv_path=rl_dir / "rl_benchmark_comparison.csv",
+        benchmark_json_path=rl_dir / "rl_benchmark_summary.json",
     )
 
 
@@ -1524,7 +1526,7 @@ def login(req: LoginRequest):
 # MODUL PDF INTERNAL (UNGGAH, DAFTAR, BACA LANGSUNG, HAPUS)
 # =============================================================================
 
-PDF_MODULES_DIR = ROOT / "data" / "pdf_modules"
+PDF_MODULES_DIR = writable_data_dir() / "pdf_modules"
 PDF_MODULES_INDEX = PDF_MODULES_DIR / "index.json"
 MAX_PDF_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
 

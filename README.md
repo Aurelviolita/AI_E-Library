@@ -23,23 +23,23 @@ py -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
 npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run build
-.\.venv\Scripts\python api.py
+.\.venv\Scripts\python server.py
 ```
 
 - Aplikasi Web: `http://localhost:8000/`
 - Dokumentasi API (Swagger): `http://localhost:8000/docs`
 - Mode pengembangan frontend: `npm.cmd --prefix frontend run dev`
 
-## Deployment (Vercel & Backend FastAPI)
+## Deployment Full-Stack di Vercel (Frontend + FastAPI Backend)
 
-- Konfigurasi frontend Vercel tersedia di [vercel.json](vercel.json) dengan data precomputed **BGE-M3 + BGE Reranker v2 M3** di `frontend/public/static-data/`.
-- Untuk menghubungkan website Vercel ke backend FastAPI produksi (inferensi live + persistensi server), atur environment variable `VITE_API_BASE_URL` pada pengaturan proyek Vercel (lihat [frontend/.env.example](frontend/.env.example) dan [deploy/PANDUAN_DEPLOYMENT_API.md](deploy/PANDUAN_DEPLOYMENT_API.md)).
+- Konfigurasi full-stack tersedia di [vercel.json](vercel.json): frontend Vite dibangun dengan `VITE_STATIC_MODE=false` sementara seluruh endpoint `/api/*`, `/health`, `/docs`, dan `/openapi.json` dijalankan langsung oleh backend FastAPI (`api/index.py` -> `server.py`) pada Vercel Python Functions (Fluid Compute).
+- Untuk deployment Docker mandiri, lihat [deploy/Dockerfile](deploy/Dockerfile) dan [deploy/PANDUAN_DEPLOYMENT_API.md](deploy/PANDUAN_DEPLOYMENT_API.md).
 
 ## Struktur Proyek
 
 | Lokasi | Isi |
 | --- | --- |
-| `api.py`, `src/` | REST API FastAPI, mesin BGE-M3 + BGE Reranker v2 M3, perencana adaptif, CRUD pegawai/jabatan/katalog |
+| `server.py`, `api/`, `src/` | REST API FastAPI (termasuk entrypoint Vercel `api/index.py`), mesin BGE-M3 + BGE Reranker v2 M3, perencana adaptif, CRUD pegawai/jabatan/katalog |
 | `frontend/` | Aplikasi web React, TypeScript, Vite (Dashboard, Profil & Aktivitas, Rekomendasi, Katalog, Admin Hub) |
 | `data/` | Dataset resmi 973 buku, 67 kompetensi, 490 standar jabatan, dan ground truth benchmark |
 | `models/` | Artefak model produksi `best_model` (BGE-M3) dan `candidates/tfidf` (fallback) |

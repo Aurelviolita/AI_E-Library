@@ -10,12 +10,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from src.runtime_paths import writable_data_dir
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ROLES_PATH = ROOT / "data" / "job_roles_green.json"
-DEFAULT_CUSTOM_ROLES_PATH = ROOT / "data" / "custom_job_roles.json"
+DEFAULT_CUSTOM_ROLES_PATH = writable_data_dir() / "custom_job_roles.json"
 DEFAULT_COMPETENCIES_PATH = ROOT / "data" / "competencies_green.csv"
-DEFAULT_USERS_STORE = ROOT / "data" / "registered_users.json"
-DEFAULT_PROFILE_OVERRIDES = ROOT / "data" / "user_profile_updates.json"
+DEFAULT_USERS_STORE = writable_data_dir() / "registered_users.json"
+DEFAULT_PROFILE_OVERRIDES = writable_data_dir() / "user_profile_updates.json"
 CUSTOM_NO_ROLE_ID = "CUSTOM_NO_ROLE"
 
 _STORE_LOCK = threading.Lock()

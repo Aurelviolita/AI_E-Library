@@ -10,8 +10,10 @@ from typing import Any
 
 import pandas as pd
 
+from src.runtime_paths import writable_data_dir
+
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CUSTOM_CATALOG_PATH = ROOT / "data" / "custom_catalog_books.json"
+DEFAULT_CUSTOM_CATALOG_PATH = writable_data_dir() / "custom_catalog_books.json"
 _CATALOG_LOCK = threading.Lock()
 
 

@@ -7,8 +7,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from src.runtime_paths import writable_data_dir
+
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_ACTIVITY_PATH = ROOT / "data" / "activity_log.json"
+DEFAULT_ACTIVITY_PATH = writable_data_dir() / "activity_log.json"
 _ACTIVITY_LOCK = threading.Lock()
 MAX_EVENTS_PER_USER = 100
 
