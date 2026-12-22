@@ -1,0 +1,8 @@
+{
+  "installCommand": "cd frontend && npm ci",
+  "buildCommand": "cd frontend && VITE_STATIC_MODE=true VITE_BASE_PATH=/ npm run build",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

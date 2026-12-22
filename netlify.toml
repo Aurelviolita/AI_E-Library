@@ -1,0 +1,9 @@
+[build]
+  base = "frontend"
+  command = "VITE_STATIC_MODE=true VITE_BASE_PATH=/ npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
